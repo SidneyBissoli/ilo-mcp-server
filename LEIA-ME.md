@@ -223,6 +223,17 @@ suíte de testes — a documentação nunca aponta para um id que a busca não e
   expira (HTTP 504) em consultas irrestritas, então o servidor nunca emite uma; para painéis
   amplos, divida as áreas em lotes e/ou pagine por período (`start_period`/`end_period`). A
   mensagem de erro explica como.
+- **`ilo_get_data` devolve no máximo 75 observações por chamada (padrão 50), em ordem estável**
+  (dimensão a dimensão, período por último): `total_rows` diz quantas a seleção tem, e
+  `offset`/`next_offset` percorrem o resto (desde a 1.8.0). Medido em 02/12/2026: seis países
+  sem filtro de sexo/idade davam 504 observações, ~450 mil caracteres numa resposta só; uma
+  página de 75 tem ~66 mil.
+- **Linha marcada `period_after_release`** é de um período que não tinha terminado na edição do
+  dataflow (`data_vintage`), então não pode ser observação: nas estimativas modeladas da OIT é
+  estimativa do ano corrente ou projeção (desde a 1.8.0). A própria OIT só marca o ano observado
+  de referência (`OBS_STATUS` "Real value"); os anos seguintes vêm sem status algum.
+- **Resposta vazia nomeia o código que não existe** na codelist da dimensão (ex.: `SEX: "T"` →
+  "does not exist in CL_SEX (similar: SEX_T…)"), em vez de uma dica genérica (desde a 1.8.0).
 - **Uma chamada REST ao vivo por consulta de dados.** Dados nunca são cacheados — todo resultado
   de `ilo_get_data` é buscado no ILOSTAT no momento da requisição. Estruturas de dataflow (TTL
   24 h) e codelists (TTL 7 dias, compartilhadas entre dataflows) ficam em cache.
@@ -231,9 +242,11 @@ suíte de testes — a documentação nunca aponta para um id que a busca não e
 - **`retrieved_at` é sempre o instante real da extração no ILOSTAT**, preservado junto a
   qualquer valor cacheado — nunca o momento do build ou da resposta. Respostas vindas de cache
   dizem isso (`served_from_cache: true`).
-- **O catálogo de indicadores é um snapshot local** (~1.210 dataflows), atualizado
-  periodicamente; o `retrieved_at` dele é reportado na proveniência de `ilo_search_indicators`,
-  então a idade do catálogo é sempre visível.
+- **O catálogo de indicadores é um snapshot local** (~1.220 dataflows), renovado pelo próprio
+  Worker toda segunda às 06:00 UTC a partir do catálogo oficial da OIT (desde a 1.8.0; até então
+  só à mão, e em 02/12/2026 tinha quatro meses e não via oito dataflows novos). O `retrieved_at`
+  dele é reportado na proveniência de `ilo_search_indicators`, então a idade do catálogo é
+  sempre visível.
 - **Toda chamada à fonte leva um User-Agent identificável** (URL do serviço + contato), para que
   os administradores da OIT consigam chegar ao operador.
 - **Idioma: inglês; fuso: UTC** (os dados da OIT são publicados em inglês).
@@ -247,7 +260,10 @@ suíte de testes — a documentação nunca aponta para um id que a busca não e
 - **`notices`** (`ilo_get_data`) — cada valor distinto de `OBS_STATUS` (canal de
   status/ressalva do SDMX, ex.: "Break in series"), `UNIT_MEASURE` e `UNIT_MULT` (ex.:
   "Thousands": unidade e escala são parte do número) encontrado nas linhas, com o número de
-  observações que o trazem. Repetido no rodapé de texto; ausente quando não há o que dizer.
+  observações que o trazem — e, desde a 1.8.0, o texto livre da OIT `SOURCE` (a pesquisa de
+  origem do valor) e as notas (`NOTE_SOURCE`, `NOTE_INDICATOR`, `NOTE_CLASSIF`), de modo que a
+  troca de pesquisa no meio da série aparece como duas linhas de `SOURCE` (Brasil 2010–2024: PNAD,
+  depois PNAD Contínua). Repetido no rodapé de texto; ausente quando não há o que dizer.
   Atributos técnicos por observação (`DECIMALS` etc.) permanecem nas linhas
   (`rows[].attributes`).
 - **`revision`** (desde o contrato 1.3, servidor 1.6.4) — sempre `current`: o ILOSTAT serve só
@@ -310,10 +326,13 @@ Notas para operadores:
   `fetch` do Node (undici) envia por padrão; por isso toda chamada à fonte define
   `Accept-Language: en` explicitamente (o runtime da Cloudflare não envia esse header, então o
   Worker nunca foi afetado). Ele também espera um User-Agent identificável.
-- **Atualização do catálogo** é manual (sem cron): trimestral, ou imediata se um dataflow que
-  existe na fonte não aparecer na busca. Procedimento: os três comandos de seed acima. Consultas
-  de dados são sempre ao vivo, então só o catálogo de busca pode envelhecer — e a idade dele é
-  exposta na proveniência.
+- **Atualização do catálogo** é automática desde a 1.8.0: um Cron Trigger semanal (segunda,
+  06:00 UTC) roda o `scheduled` de `src/index.ts`, que baixa o catálogo oficial e troca o
+  conteúdo do D1 numa transação só. Catálogo com menos de 100 dataflows, ou mais de 10% menor que
+  o atual, é recusado e o antigo fica (a falha aparece no painel de Cron Triggers). Os comandos de
+  seed acima continuam valendo para um D1 novo ou para renovar na hora. Consultas de dados são
+  sempre ao vivo, então só o catálogo de busca pode envelhecer — e a idade dele é exposta na
+  proveniência.
 
 ## Evals
 

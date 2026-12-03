@@ -1,7 +1,7 @@
 {
   "identifier": "sidneybissoli-ilo-mcp-server",
   "name": "ILO Labour Statistics (ILOSTAT) MCP Server",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "icon": "📊",
   "description": "ILO labour statistics (ILOSTAT) with full provenance: source URL, data vintage, retrieval timestamp, license and ILO citation on every response. Tools to search indicators, read indicator metadata and dimension codes, and fetch data; reference resources (query guide, key dataflows by topic, provenance contract) and workflow prompts (country profile, compare countries, indicator trend). Hosted on Cloudflare Workers (Streamable HTTP, no auth) or local stdio. Not affiliated with or endorsed by the ILO. MIT licensed.",
   "author": "Sidney da Silva Pereira Bissoli",
@@ -2009,7 +2009,7 @@
     {
       "name": "ilo_get_data",
       "title": "Get ILOSTAT data",
-      "description": "Statistical observations from one ILOSTAT dataflow, filtered by dimension codes (filters, e.g. {\"REF_AREA\": [\"BRA\",\"ARG\"], \"SEX\": \"SEX_T\"}) and period (start_period/end_period, e.g. \"2015\"/\"2024\"). REF_AREA is required, maximum 30 areas per call — for broad panels, split areas into batches and/or paginate by period. Unfiltered dimensions return all their categories. Does not aggregate, convert or otherwise transform values (raw ILOSTAT data only): read each value with the unit and multiplier the ILO states in its row attributes (UNIT_MEASURE, UNIT_MULT — e.g. UNIT_MULT 3 = thousands). Read TIME_PERIOD with the FREQ column (annual, quarterly or monthly) and OBS_STATUS when present (break in series, estimated or provisional value). Values are the current release, dated by data_vintage (the dataflow LAST_UPDATE): the ILO revises published figures and re-estimates modelled series (_2 ids) at each release, past years included. Does not search indicators (use ilo_search_indicators).",
+      "description": "Statistical observations from one ILOSTAT dataflow, filtered by dimension codes (filters, e.g. {\"REF_AREA\": [\"BRA\",\"ARG\"], \"SEX\": \"SEX_T\"}) and period (start_period/end_period, e.g. \"2015\"/\"2024\"). REF_AREA is required, maximum 30 areas per call — for broad panels, split areas into batches and/or paginate by period. Returns at most 75 observations per call (default 50), in a stable order: page with offset (total_rows, has_more, next_offset). Unfiltered dimensions return all their categories. Does not aggregate, convert or otherwise transform values (raw ILOSTAT data only): read each value with the unit and multiplier the ILO states in its row attributes (UNIT_MEASURE, UNIT_MULT — e.g. UNIT_MULT 3 = thousands). Read TIME_PERIOD with the FREQ column (annual, quarterly or monthly) and OBS_STATUS when present (break in series, estimated or provisional value). Values are the current release, dated by data_vintage (the dataflow LAST_UPDATE): the ILO revises published figures and re-estimates modelled series (_2 ids) at each release, past years included. A row marked period_after_release is for a period that had not ended at that release (a projection, not an observation) — so last_n_observations on a modelled series can return a future year. Does not search indicators (use ilo_search_indicators).",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -2072,6 +2072,18 @@
             "minimum": 1,
             "maximum": 100
           },
+          "limit": {
+            "description": "Maximum observations returned (default 50, max 75); total_rows says how many the selection has",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 75
+          },
+          "offset": {
+            "description": "Observations to skip, for pagination (default 0; next_offset gives the next page)",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
           "provenance_mode": {
             "description": "Provenance verbosity: 'concise' (default — source, url, vintage, retrieval date, citation, license) or 'detailed' (full canonical block with dataset, dimension key and notices)",
             "type": "string",
@@ -2125,9 +2137,25 @@
             },
             "description": "Dimension ids of each row, in SDMX order, followed by value"
           },
+          "total_rows": {
+            "type": "number",
+            "description": "Observations in the whole selection, before paging"
+          },
           "rows_count": {
             "type": "number",
-            "description": "Number of observations returned"
+            "description": "Observations returned in this page"
+          },
+          "offset": {
+            "type": "number",
+            "description": "Observations skipped before this page"
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": "Whether more observations follow this page"
+          },
+          "next_offset": {
+            "description": "offset of the next page, when has_more",
+            "type": "number"
           },
           "rows": {
             "type": "array",
@@ -2138,7 +2166,7 @@
               },
               "additionalProperties": {}
             },
-            "description": "Raw ILOSTAT observations: one code per dimension, value (untransformed; read with UNIT_MULT) and, when present, attributes such as OBS_STATUS, UNIT_MEASURE and UNIT_MULT"
+            "description": "Raw ILOSTAT observations: one code per dimension, value (untransformed; read with UNIT_MULT) and, when present, attributes such as OBS_STATUS, UNIT_MEASURE and UNIT_MULT; period_after_release: true when the period had not ended at the dataflow release (not an observation)"
           },
           "provenance": {
             "anyOf": [
@@ -2688,7 +2716,10 @@
         "required": [
           "dataflow",
           "columns",
+          "total_rows",
           "rows_count",
+          "offset",
+          "has_more",
           "rows",
           "provenance",
           "attribution"
@@ -2706,7 +2737,7 @@
     {
       "name": "search",
       "title": "Deep Research Search",
-      "description": "Searches the ILOSTAT labour statistics (≈1,200 SDMX dataflows: employment, unemployment, wages, working time, informality, SDG labour indicators) catalog and returns up to 10 matching documents as { id, title, url }, ordered by relevance (an empty list means nothing matched).\n\nThis tool exists for the OpenAI Deep Research contract: ChatGPT deep research, company knowledge and research workflows over the Responses API require exactly the tools `search` and `fetch`. Pass one of the returned ids to `fetch` to read the document.\nFor direct questions and for data (values, series, rankings) prefer the `ilo_*` tools, which return the actual data with provenance — this is a catalog index, not a data query.\n\nQuery: natural language or keywords, Portuguese or English; accents and case are ignored.\n\nBehavior: read-only and idempotent — the catalog comes from the public source and is cached in memory.",
+      "description": "Searches the ILOSTAT labour statistics (≈1,200 SDMX dataflows: employment, unemployment, wages, working time, informality, SDG labour indicators) catalog and returns up to 10 matching documents as { id, title, url }, ordered by relevance (an empty list means nothing matched).\n\nThis tool exists for the OpenAI Deep Research contract: ChatGPT deep research, company knowledge and research workflows over the Responses API require exactly the tools `search` and `fetch`. Pass one of the returned ids to `fetch` to read the document.\nFor direct questions and for data (values, series, rankings) prefer the `ilo_*` tools, which return the actual data with provenance — this is a catalog index, not a data query.\n\nQuery: natural language or keywords, English; accents and case are ignored.\n\nBehavior: read-only and idempotent — the catalog comes from the public source and is cached in memory.",
       "inputSchema": {
         "type": "object",
         "properties": {
