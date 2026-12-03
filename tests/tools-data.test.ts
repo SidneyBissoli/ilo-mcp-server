@@ -209,3 +209,46 @@ describe("helpers puros", () => {
     ]);
   });
 });
+
+describe("período após a edição (sonda 02/12/2026: projeção sem marca)", () => {
+  // Espelha a mensagem crua medida: BRA no dataflow modelado, 2024 com OBS_STATUS R,
+  // 2026–2027 sem status. A estrutura do stub tem LAST_UPDATE 31/07/2026.
+  function dataComProjecao() {
+    const m = dataMessage();
+    m.data.structure.dimensions.observation = [
+      { id: "TIME_PERIOD", values: [{ id: "2024" }, { id: "2026" }, { id: "2027" }] },
+    ];
+    m.data.structure.attributes.observation = [{ id: "OBS_STATUS", values: [{ id: "R", name: "Real value" }] }];
+    (m.data as { dataSets: unknown }).dataSets = [{ series: { "0:0": { observations: { "0": [6.8, 0], "1": [5.4], "2": [5.2] } } } }];
+    return m;
+  }
+
+  it("marca só as linhas cujo período não terminou na edição, e avisa", async () => {
+    stubFetch(200, dataComProjecao());
+    const r = (await getDataHandler(ENV)({
+      dataflow: "DF_UNE_DEAP_SEX_AGE_RT",
+      filters: { REF_AREA: "BRA", SEX: "SEX_T" },
+      provenance_mode: "detailed",
+    })) as { structuredContent: Record<string, unknown> };
+    const rows = r.structuredContent.rows as Record<string, unknown>[];
+    expect(rows.map((x) => [x.TIME_PERIOD, x.period_after_release ?? false])).toEqual([
+      ["2024", false],
+      ["2026", true],
+      ["2027", true],
+    ]);
+    const notices = (r.structuredContent.provenance as Record<string, unknown>).notices as string[];
+    expect(notices.some((n) => n.startsWith("2 observation(s) are for periods that had not ended") && n.includes("2026-07-31"))).toBe(true);
+  });
+
+  it("série toda observada: nenhuma marca, nenhum aviso de projeção", async () => {
+    stubFetch();
+    const r = (await getDataHandler(ENV)({
+      dataflow: "DF_UNE_DEAP_SEX_AGE_RT",
+      filters: { REF_AREA: "BRA" },
+      provenance_mode: "detailed",
+    })) as { structuredContent: Record<string, unknown> };
+    expect((r.structuredContent.rows as Record<string, unknown>[]).some((x) => "period_after_release" in x)).toBe(false);
+    const notices = (r.structuredContent.provenance as Record<string, unknown>).notices as string[];
+    expect(notices.some((n) => n.includes("had not ended"))).toBe(false);
+  });
+});

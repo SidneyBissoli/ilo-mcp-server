@@ -11,6 +11,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { buildDataKey } from "../ilostat/key.js";
 import type { ObservationRow } from "../ilostat/parser.js";
+import { periodAfterRelease } from "../ilostat/periods.js";
 import { ILOSTAT_VALUES_REVISION, ilostatProvenance, provenance } from "../ilostat/provenance.js";
 import { fetchData, getDataflowStructure, structureUrl } from "../ilostat/sdmx.js";
 import type { Env } from "../types.js";
@@ -60,6 +61,15 @@ export function noticesFromRows(rows: ObservationRow[]): string[] {
   return [...counts.entries()].map(([label, n]) => `${label}: ${n} observation(s)`).sort();
 }
 
+/** Aviso das linhas cujo período não tinha terminado na edição do dataflow. */
+export function afterReleaseNotice(n: number, dataVintage: string | null): string {
+  return (
+    `${n} observation(s) are for periods that had not ended at this dataflow's release ` +
+    `(data_vintage ${dataVintage}), marked period_after_release: they are not observed values — ` +
+    "for ILO modelled estimates (_2 ids) they are current-year estimates or projections."
+  );
+}
+
 export function getDataHandler(env: Env) {
   return withToolErrors(
     async (args: {
@@ -79,12 +89,21 @@ export function getDataHandler(env: Env) {
         lastNObservations: args.last_n_observations,
       });
 
-      const rows = parsed.rows.map((r) => ({
-        ...r.dimensions,
-        value: r.value,
-        ...(r.attributes ? { attributes: r.attributes } : {}),
-      }));
+      // Período não terminado na edição = não é observação (src/ilostat/periods.ts).
+      const timeDim = structure.timeDimension ?? "TIME_PERIOD";
+      let afterRelease = 0;
+      const rows = parsed.rows.map((r) => {
+        const depois = periodAfterRelease(r.dimensions[timeDim], structure.dataVintage);
+        if (depois) afterRelease++;
+        return {
+          ...r.dimensions,
+          value: r.value,
+          ...(depois ? { period_after_release: true } : {}),
+          ...(r.attributes ? { attributes: r.attributes } : {}),
+        };
+      });
       const notices = noticesFromRows(parsed.rows);
+      if (afterRelease > 0) notices.push(afterReleaseNotice(afterRelease, structure.dataVintage));
 
       const data = {
         dataflow: { id: structure.id, version: structure.version, name: structure.name },
@@ -156,7 +175,9 @@ export function registerDataTools(server: McpServer, env: Env, record: RecordUsa
         "UNIT_MULT 3 = thousands). Read TIME_PERIOD with the FREQ column (annual, quarterly or monthly) and " +
         "OBS_STATUS when present (break in series, estimated or provisional value). Values are the current " +
         "release, dated by data_vintage (the dataflow LAST_UPDATE): the ILO revises published figures and " +
-        "re-estimates modelled series (_2 ids) at each release, past years included. Does not search " +
+        "re-estimates modelled series (_2 ids) at each release, past years included. A row marked " +
+        "period_after_release is for a period that had not ended at that release (a projection, not an " +
+        "observation) — so last_n_observations on a modelled series can return a future year. Does not search " +
         "indicators (use ilo_search_indicators).",
       inputSchema: z.object({
         dataflow: z.string().min(1).describe('Dataflow id from ilo_search_indicators (e.g. "DF_UNE_DEAP_SEX_AGE_RT")'),
@@ -207,7 +228,8 @@ export function registerDataTools(server: McpServer, env: Env, record: RecordUsa
           .array(z.record(z.string(), z.unknown()))
           .describe(
             "Raw ILOSTAT observations: one code per dimension, value (untransformed; read with UNIT_MULT) " +
-              "and, when present, attributes such as OBS_STATUS, UNIT_MEASURE and UNIT_MULT",
+              "and, when present, attributes such as OBS_STATUS, UNIT_MEASURE and UNIT_MULT; " +
+              "period_after_release: true when the period had not ended at the dataflow release (not an observation)",
           ),
         ...provenanceOutputShape(),
       }),
