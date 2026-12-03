@@ -9,7 +9,7 @@
 
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { buildDataKey } from "../ilostat/key.js";
+import { buildDataKey, IlostatUserError } from "../ilostat/key.js";
 import type { ObservationRow } from "../ilostat/parser.js";
 import { periodAfterRelease } from "../ilostat/periods.js";
 import { ILOSTAT_VALUES_REVISION, ilostatProvenance, provenance } from "../ilostat/provenance.js";
@@ -99,7 +99,31 @@ export async function unknownCodes(
   structure: DataflowStructure,
   filters: Record<string, string | string[]>,
 ): Promise<string[]> {
-  const out: string[] = [];
+  return (await unknownCodeList(env, structure, filters)).map(describeUnknownCode);
+}
+
+/** Um código pedido que não está na codelist da dimensão. */
+export interface UnknownCode {
+  dimension: string;
+  code: string;
+  codelist: string;
+  similar: string[];
+}
+
+export function describeUnknownCode(c: UnknownCode): string {
+  return (
+    `${c.dimension} code "${c.code}" does not exist in ${c.codelist}` +
+    (c.similar.length ? ` (similar: ${c.similar.join(", ")})` : "")
+  );
+}
+
+/** Os códigos de `filters` fora da codelist da dimensão — só do CACHE (ver `unknownCodes`). */
+export async function unknownCodeList(
+  env: Env,
+  structure: DataflowStructure,
+  filters: Record<string, string | string[]>,
+): Promise<UnknownCode[]> {
+  const out: UnknownCode[] = [];
   for (const dim of structure.dimensions) {
     const pedidos = [filters[dim.id] ?? []].flat().map((c) => c.trim()).filter(Boolean);
     if (!pedidos.length || !dim.codelist) continue;
@@ -113,13 +137,62 @@ export async function unknownCodes(
         .filter((c) => c.id.toLowerCase().includes(p) || (c.name ?? "").toLowerCase().includes(p))
         .slice(0, 5)
         .map((c) => c.id);
-      out.push(
-        `${dim.id} code "${pedido}" does not exist in ${dim.codelist.id}` +
-          (parecidos.length ? ` (similar: ${parecidos.join(", ")})` : ""),
-      );
+      out.push({ dimension: dim.id, code: pedido, codelist: dim.codelist.id, similar: parecidos });
     }
   }
   return out;
+}
+
+const codigosPedidos = (v: string | string[] | undefined): string[] =>
+  [...new Set([v ?? []].flat().map((c) => c.trim()).filter(Boolean))];
+
+/**
+ * Área inexistente quebra o gateway da OIT. Medido em 02/12/2026 (curl direto, três vezes): um
+ * `REF_AREA` que não está em CL_AREA — "XYZ", e também os erros plausíveis de um modelo, "bra" e
+ * "Brazil" — volta HTTP 500 com `ORA-00936: missing expression` (o banco da OIT recebe a cláusula de
+ * área vazia), sempre; código inexistente nas OUTRAS dimensões volta 404 "No data", que a dica da
+ * resposta vazia já explica. A tool repetia o 500 três vezes e dizia ao modelo "falha da OIT, tente
+ * mais tarde". Agora, se NENHUMA área pedida existe (codelist do cache, gravada pela leitura da
+ * estrutura), a chamada nem sai. Se alguma existe, a OIT responde só com ela (`BRA+XYZ` = 200 com o
+ * Brasil) e o código inexistente é avisado depois, em `absentCodes`.
+ */
+async function rejectUnknownAreas(
+  env: Env,
+  structure: DataflowStructure,
+  filters: Record<string, string | string[]>,
+): Promise<void> {
+  const areas = codigosPedidos(filters.REF_AREA);
+  if (!areas.length) return;
+  const ruins = await unknownCodeList(env, structure, { REF_AREA: areas });
+  if (ruins.length < areas.length) return;
+  throw new IlostatUserError(
+    `No valid area code: ${ruins.map(describeUnknownCode).join("; ")}. Area codes are ILO codes ` +
+      `(ISO 3166 alpha-3 for countries, e.g. "BRA"), not names. Resolve them with ilo_list_dimension_values ` +
+      `(dimension REF_AREA, use its search). Nothing was asked of the ILO: it fails (HTTP 500) on such a ` +
+      `selection instead of answering "no data".`,
+  );
+}
+
+/**
+ * Resposta COM linhas e código pedido sem linha nenhuma: inexistente (codelist do cache) ou só sem dado.
+ * Só os inexistentes são avisados — "XYZ não tem dado" seria a leitura errada de um código inválido.
+ */
+async function absentCodes(
+  env: Env,
+  structure: DataflowStructure,
+  filters: Record<string, string | string[]>,
+  rows: ObservationRow[],
+): Promise<UnknownCode[]> {
+  if (!rows.length) return [];
+  const ausentes: Record<string, string[]> = {};
+  for (const dim of structure.dimensions) {
+    const pedidos = codigosPedidos(filters[dim.id]);
+    if (!pedidos.length) continue;
+    const vistos = new Set(rows.map((r) => r.dimensions[dim.id]));
+    const faltam = pedidos.filter((c) => !vistos.has(c));
+    if (faltam.length) ausentes[dim.id] = faltam;
+  }
+  return Object.keys(ausentes).length ? unknownCodeList(env, structure, ausentes) : [];
 }
 
 async function emptyHint(
@@ -177,6 +250,7 @@ export function getDataHandler(env: Env) {
       const estrutura = await getDataflowStructure(env, args.dataflow);
       const { structure } = estrutura;
       const { key, effectiveFilters } = buildDataKey(structure, args.filters ?? {});
+      await rejectUnknownAreas(env, structure, args.filters ?? {});
       const { parsed, retrievedAt, sourceUrl } = await fetchData(structure, key, {
         startPeriod: args.start_period,
         endPeriod: args.end_period,
@@ -200,6 +274,12 @@ export function getDataHandler(env: Env) {
       });
       const notices = noticesFromRows(pagina);
       if (afterRelease > 0) notices.push(afterReleaseNotice(afterRelease, structure.dataVintage));
+      const inexistentes = await absentCodes(env, structure, args.filters ?? {}, ordenadas);
+      const avisoInexistentes = inexistentes.length
+        ? `No rows for codes that do not exist: ${inexistentes.map(describeUnknownCode).join("; ")} — resolve ` +
+          "them with ilo_list_dimension_values (use its search)."
+        : undefined;
+      if (avisoInexistentes) notices.push(avisoInexistentes);
 
       const data = {
         dataflow: { id: structure.id, version: structure.version, name: structure.name },
@@ -210,19 +290,19 @@ export function getDataHandler(env: Env) {
         has_more: offset + rows.length < ordenadas.length,
         ...(offset + rows.length < ordenadas.length ? { next_offset: offset + rows.length } : {}),
         rows,
-        ...(ordenadas.length === 0
-          ? { hint: await emptyHint(env, structure, args.filters ?? {}) }
-          : offset + rows.length < ordenadas.length
-            ? {
-                hint:
-                  `Showing ${rows.length} of ${ordenadas.length} observations — page with offset ` +
-                  `(next_offset), or narrow the selection: filter SEX/AGE and the other dimensions, ` +
-                  `or shorten the period.`,
-              }
-            : rows.length === 0
-              ? { hint: `offset ${offset} is past the last of ${ordenadas.length} observations.` }
-              : {}),
       };
+      const dica =
+        ordenadas.length === 0
+          ? await emptyHint(env, structure, args.filters ?? {})
+          : offset + rows.length < ordenadas.length
+            ? `Showing ${rows.length} of ${ordenadas.length} observations — page with offset ` +
+              `(next_offset), or narrow the selection: filter SEX/AGE and the other dimensions, ` +
+              `or shorten the period.`
+            : rows.length === 0
+              ? `offset ${offset} is past the last of ${ordenadas.length} observations.`
+              : undefined;
+      const hint = [avisoInexistentes, dica].filter(Boolean).join(" ");
+      if (hint) Object.assign(data, { hint });
 
       const timeLabel = timePeriodLabel(args.start_period, args.end_period, args.last_n_observations);
       const p = ilostatProvenance({

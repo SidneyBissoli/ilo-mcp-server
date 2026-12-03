@@ -156,7 +156,23 @@ export function retryUpstream(ctx: RetryContext): boolean {
   if (ctx.kind === "malformed_body") return false;
   // Página de erro de um servidor do pool da OIT — o próximo responde (ver cabeçalho).
   if (ctx.status === 403) return paginaHtml(ctx.body);
+  // Área inexistente no banco da OIT — determinístico (ver `oracleSemArea`).
+  if (oracleSemArea(ctx.status, ctx.body)) return false;
   return defaultRetryOn(ctx);
+}
+
+/**
+ * HTTP 500 com `ORA-00936: missing expression`: medido em 02/12/2026 (curl direto, três vezes, sempre
+ * igual) como a resposta da OIT a uma consulta de dados cujo `REF_AREA` não tem código válido ("XYZ",
+ * "bra", "Brazil"). Não é queda: repetir gasta três idas para ouvir o mesmo.
+ */
+export function oracleSemArea(status: number | undefined, body: string | undefined): boolean {
+  return status === 500 && /ORA-00936/.test(body ?? "");
+}
+
+/** O corpo da resposta final, quando uma chegou. */
+export function upstreamBody(e: unknown): string | undefined {
+  return e instanceof UpstreamError ? e.body : undefined;
 }
 
 /** Corpo que é página HTML, não resposta da API. */

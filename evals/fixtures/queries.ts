@@ -67,7 +67,7 @@ export const FIXTURES: EvalFixture[] = [
   },
   {
     id: "data-04",
-    query: "Download annual values 2000-2020 from DF_EAR_4MTH_SEX_ECO_CUR_NB for Mexico and Colombia.",
+    query: "Download annual values 2000-2020 from DF_EAR_EMTA_SEX_ECO_CUR_NB for Mexico and Colombia.",
     expectedTools: ["ilo_get_data"],
     note: "Valores por período com id explícito.",
   },
@@ -97,7 +97,7 @@ export const FIXTURES: EvalFixture[] = [
   },
   {
     id: "meta-03",
-    query: "Show me the structure of DF_EAR_4MTH_SEX_ECO_CUR_NB before I query it.",
+    query: "Show me the structure of DF_EAR_EMTA_SEX_ECO_CUR_NB before I query it.",
     expectedTools: ["ilo_get_indicator_metadata"],
     note: "Inspeção da estrutura pedida explicitamente.",
   },

@@ -18,8 +18,10 @@ import { IlostatUserError } from "./key.js";
 import { parseSdmxData, type ParsedSdmxData } from "./parser.js";
 import {
   IlostatUpstreamError,
+  oracleSemArea,
   translateUpstreamError,
   upstreamCall,
+  upstreamBody,
   upstreamNotFound,
   upstreamStatus,
   USER_AGENT,
@@ -235,6 +237,16 @@ export async function fetchData(
       throw new IlostatUserError(
         "The ILO gateway timed out (HTTP 504) — the query is too broad. Narrow it: fewer areas " +
           "(maximum 30 per call), a shorter period (start_period/end_period), or filter more dimensions.",
+      );
+    }
+    if (oracleSemArea(upstreamStatus(e), upstreamBody(e))) {
+      // `ilo_get_data` já recusa área inexistente antes da ida (`rejectUnknownAreas`, codelist do
+      // cache); isto cobre a codelist fora do cache.
+      throw new IlostatUserError(
+        "The ILO database rejected the area selection (HTTP 500, ORA-00936). At ILOSTAT this is what an " +
+          'area code that does not exist produces (e.g. "Brazil" or "bra" instead of "BRA") — not an outage, ' +
+          "retrying will not help. Resolve REF_AREA codes with ilo_list_dimension_values (dimension REF_AREA, " +
+          "use its search).",
       );
     }
     throw translateUpstreamError(e, `data ${structure.id}/${key}`);

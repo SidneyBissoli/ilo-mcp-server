@@ -11,6 +11,7 @@
  */
 
 import { criarClienteDeTeste } from "@sbissoli/mcp-tool-tests/cliente";
+export type { LimiteDaTool } from "@sbissoli/mcp-tool-tests";
 import { localEnv } from "../../src/cli.js";
 import { buildServer } from "../../src/server.js";
 import { resetIndex } from "../../src/tools/deep-research.js";
@@ -23,8 +24,12 @@ const cliente = criarClienteDeTeste({
     Object.assign(env, localEnv());
     resetIndex();
   },
+  // O ILO chama o tamanho da página de `limit` e o paginador de `offset` (ilo_search_indicators,
+  // ilo_get_data): sem isto o portão de teto lia um mapa vazio e passava sem conferir nada.
+  nomesDosParametros: { limite: "limit", paginadores: ["offset"] },
 });
 
 export const chamarTool = (nome: string, args: Record<string, unknown>) => cliente.chamarTool(nome, args);
 export const nomesDasTools = () => cliente.nomesDasTools();
+export const limitesDasTools = () => cliente.limitesDasTools();
 export const fecharCliente = () => cliente.fechar();

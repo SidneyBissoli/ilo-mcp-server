@@ -24,6 +24,46 @@ do npm. Lacunas registradas:
 - **Datas corrigidas para UTC:** a 1.4.2 e a 1.4.0 estavam com a data local
   (07/10 e 05/10); o npm registra 08/10 e 06/10.
 
+## [1.8.1] — não publicada no npm (no Worker desde 03/12/2026)
+
+Sai das quatro camadas de testes (02–03/12/2026). Ao escolher os argumentos dos casos, uma chamada
+com área inexistente devolveu um conselho errado.
+
+### Corrigido
+
+- **Área inexistente em `ilo_get_data` virava "falha da OIT, tente mais tarde".** Medido com curl
+  direto (três vezes, sempre igual): um `REF_AREA` fora de CL_AREA ("XYZ", e também "bra" e "Brazil", os
+  erros plausíveis de um modelo) faz a OIT responder HTTP 500 com `ORA-00936: missing expression` (o
+  banco dela recebe a cláusula de área vazia). Código inexistente nas outras dimensões dá 404, que a
+  1.8.0 já explicava. A tool repetia o 500 três vezes, às vezes caía na página HTML 403 do pool, e dizia
+  ao modelo que a consulta estava certa. Agora:
+  - se **nenhuma** área pedida existe (codelist do cache, gravada pela leitura da estrutura), a chamada
+    nem sai, e o erro nomeia o código e sugere o parecido (`"Brazil"` → `BRA`);
+  - se **alguma** existe, a OIT responde só com ela (`BRA+XYZ` = 200 com o Brasil) e calava a outra; a
+    resposta agora diz, na `hint` e nos `notices`, que `XYZ` não existe, em vez de deixar o modelo
+    concluir que "XYZ não tem dado";
+  - o 500 `ORA-00936` não é mais repetido e, se chegar (codelist fora do cache), vira erro de código, não
+    de queda.
+
+### Testes
+
+- **As quatro camadas** (plano do portfólio de 29/11/2026), pelo `@sbissoli/mcp-tool-tests` 0.4.0
+  (`nomesDosParametros: { limite: "limit", paginadores: ["offset"] }`):
+  - (1) guarda de cobertura `tests/tool-coverage.test.ts`: toda tool do `tools/list` tem caso, gravação,
+    consulta de escolha e pergunta de resposta; toda tool com `limit` tem `offset` e caso amplo;
+  - (2) ao vivo `tests/live/tools-live.live.test.ts` e portões de tamanho e de teto
+    `tests/live/tamanho.live.test.ts`, no `integration.yml` (segunda 08:00 UTC);
+  - (3) reprodução `tests/tools/tool-replay.test.ts`: 11 casos (`tests/support/tool-cases.ts`) contra as
+    respostas gravadas da OIT (`npm run fixtures:record`; 11 gravações, 496 KB comprimidas), com o
+    portão de tamanho e o total da seleção em toda lista cortada. Provada por mutação: ordem das linhas,
+    marca de projeção e aviso de código inexistente, cada um reprova;
+  - (4b) avaliação de respostas `evals/answers.ts` + `npm run eval:answers` (`claude -p`, na assinatura):
+    7/7 em produção. O catálogo da 4a continua pelo `buildCatalog`: o servidor declara em zod, que ele lê,
+    e a guarda (1) já deriva do `tools/list`.
+- Duas consultas dos evals de seleção citavam `DF_EAR_4MTH_SEX_ECO_CUR_NB`, um dataflow que nunca existiu
+  (escrito de memória em 07/08/2026); agora `DF_EAR_EMTA_SEX_ECO_CUR_NB`, e um teste exige que todo id
+  citado esteja no catálogo.
+
 ## [1.8.0] — 2026-12-02
 
 Sai da sonda de 02/12/2026 (passo 0 das quatro camadas de testes): as seis tools chamadas em
