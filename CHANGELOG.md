@@ -24,7 +24,7 @@ do npm. Lacunas registradas:
 - **Datas corrigidas para UTC:** a 1.4.2 e a 1.4.0 estavam com a data local
   (07/10 e 05/10); o npm registra 08/10 e 06/10.
 
-## [1.8.1] — não publicada no npm (no Worker desde 03/12/2026)
+## [1.8.1] — 2026-12-03
 
 Sai das quatro camadas de testes (02–03/12/2026). Ao escolher os argumentos dos casos, uma chamada
 com área inexistente devolveu um conselho errado.
