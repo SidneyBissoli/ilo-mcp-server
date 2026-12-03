@@ -25,6 +25,7 @@ import {
   USER_AGENT,
 } from "./upstream.js";
 import {
+  cleanCodelist,
   parseCodelistMessage,
   parseStructureMessage,
   type Codelist,
@@ -155,13 +156,24 @@ export interface CodelistWithOrigin {
   servedFromCache: boolean;
 }
 
+/**
+ * Codelist SÓ do cache, sem ir à origem — para quem só quer conferir códigos de
+ * passagem (a dica da resposta vazia de `ilo_get_data`): a leitura da estrutura
+ * já grava todas as codelists do dataflow; se não estiver lá, quem chama segue sem.
+ */
+export async function cachedCodelist(env: Env, ref: CodelistRef): Promise<Codelist | null> {
+  const v = (await kvGet<Codelist>(env, codelistKvKey(ref)))?.value;
+  return v ? cleanCodelist(v) : null;
+}
+
 /** Codelist por referência (KV, TTL 7 dias; compartilhada entre dataflows). */
 export async function getCodelist(env: Env, ref: CodelistRef): Promise<CodelistWithOrigin> {
   const url = codelistUrl(ref);
   const hit = await kvGet<Codelist>(env, codelistKvKey(ref));
   if (hit) {
     currentCall()?.recordCache(url, hit.retrievedAt);
-    return { codelist: hit.value, retrievedAt: hit.retrievedAt, servedFromCache: true };
+    // Gravada antes de 02/12/2026 pode trazer o apóstrofo de planilha (TTL 7 dias).
+    return { codelist: cleanCodelist(hit.value), retrievedAt: hit.retrievedAt, servedFromCache: true };
   }
 
   const msg = await fetchJson(url, STRUCTURE_JSON, `codelist ${ref.id}`);

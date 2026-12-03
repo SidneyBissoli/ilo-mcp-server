@@ -280,6 +280,9 @@ export function registerDeepResearchTools(server: McpServer, env: Env, record: R
     corpus:
       "ILOSTAT labour statistics (≈1,200 SDMX dataflows: employment, unemployment, wages, working time, informality, SDG labour indicators)",
     richTools: "the `ilo_*` tools",
+    // O catálogo da OIT só casa inglês: o texto padrão do pacote prometia
+    // português, e `search "desemprego"` devolvia lista vazia (sonda 02/12/2026).
+    queryLanguages: "English",
     limit: DEEP_RESEARCH_LIMIT,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     extendOutputSchema: (schema) => schema.extend(provenanceOutputShape()),

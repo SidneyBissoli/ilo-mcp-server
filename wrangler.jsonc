@@ -23,6 +23,9 @@
 
   // Catálogo de dataflows (1.210 / 557 KB, medição do spike) — busca de indicadores
   // 100% local, sem chamada ao upstream. Seed: scripts/seed-catalog.mjs.
+  // Renovado toda segunda 06:00 UTC pelo próprio Worker (scheduled em src/index.ts,
+  // src/ilostat/catalog-refresh.ts) desde 02/12/2026 — antes, só pelo seed manual.
+  "triggers": { "crons": ["0 6 * * 1"] },
   "d1_databases": [
     { "binding": "CATALOG_DB", "database_name": "ilostat-catalog", "database_id": "a4a11eaa-574b-446b-a0b0-d584b467f3b3" }
   ],

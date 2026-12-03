@@ -11,6 +11,7 @@ import { createMcpHandler } from "agents/mcp/server";
 import { autenticacaoDaTrava, capturarCard, cardEmCache } from "@sbissoli/mcp-surface/card";
 import trava from "../surface.lock.json" with { type: "json" };
 import { checkAuth } from "./auth.js";
+import { refreshCatalog } from "./ilostat/catalog-refresh.js";
 import { SERVER_CONFIG } from "./config.js";
 import { ICON_PNG_BASE64 } from "./icon.js";
 import { landingResponse } from "./landing.js";
@@ -257,5 +258,19 @@ export default {
       ms: Date.now() - start,
     });
     return resposta;
+  },
+
+  // Cron semanal (wrangler.jsonc, triggers.crons): renova o catálogo D1 a partir
+  // do catálogo oficial da OIT. Falha (fonte fora, mensagem truncada) mantém o
+  // catálogo anterior e relança, para o painel de Cron Triggers mostrar o erro.
+  async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
+    if (!env.CATALOG_DB) throw new Error("binding CATALOG_DB ausente");
+    try {
+      const r = await refreshCatalog(env.CATALOG_DB);
+      logger.info("catalog_refreshed", { ...r });
+    } catch (err) {
+      logger.error("catalog_refresh_failed", { err: String(err) });
+      throw err;
+    }
   },
 } satisfies ExportedHandler<Env>;

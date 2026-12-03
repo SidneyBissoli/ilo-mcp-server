@@ -24,7 +24,41 @@ do npm. Lacunas registradas:
 - **Datas corrigidas para UTC:** a 1.4.2 e a 1.4.0 estavam com a data local
   (07/10 e 05/10); o npm registra 08/10 e 06/10.
 
-## [Não publicado]
+## [1.8.0] — 2026-12-02
+
+Sai da sonda de 02/12/2026 (passo 0 das quatro camadas de testes): as seis tools chamadas em
+produção com argumentos fixos e as respostas LIDAS. Seis defeitos, nenhum deles dava erro.
+Minor: `ilo_get_data` ganha `limit`/`offset` e campos novos na resposta.
+
+### Corrigido
+
+- **Projeção servida como dado.** `last_n_observations: 1` sobre uma série modelada
+  (`DF_UNE_2EAP_SEX_AGE_RT`, edição 2025-12-02) devolvia o Brasil em 2027 sem marca: a OIT só põe
+  `OBS_STATUS` "Real value" no ano observado. Linha cujo período não tinha terminado na edição
+  (`data_vintage`) agora vem com `period_after_release: true` e um aviso em `notices`
+  (`src/ilostat/periods.ts`).
+- **Catálogo de busca parado desde 07/08/2026.** O D1 só mudava pelo seed manual; em 02/12 a OIT
+  publicava 1.220 dataflows e a busca conhecia 1.213 — oito novos invisíveis a
+  `ilo_search_indicators` e a `search` (entre eles "Employment by sex, age and generative AI
+  exposure"). O Worker passa a renová-lo sozinho toda segunda às 06:00 UTC (Cron Trigger,
+  `src/ilostat/catalog-refresh.ts`), numa transação só, recusando catálogo com menos de 100
+  dataflows ou mais de 10% menor que o atual.
+- **Resposta sem limite de tamanho.** Seis países sem filtro de sexo/idade davam 504 observações,
+  ~450 mil caracteres. `ilo_get_data` devolve no máximo 75 por chamada (padrão 50, medidos ao
+  vivo em ~66 mil e ~45 mil caracteres), com `total_rows`, `offset`, `has_more` e `next_offset`,
+  e as linhas saem em ordem estável (antes a ordem variava: 2016 vinha antes de 2015).
+- **Pesquisa de origem e notas da OIT descartadas.** `SOURCE` e `NOTE_*` vêm como texto livre
+  (`value`, sem id) e o parser os jogava fora: no Brasil 2010–2024 sumia a troca PNAD → PNAD
+  Contínua e a nota "Break in series: Methodology revised". Agora vêm verbatim nas linhas e
+  resumidos em `notices`.
+- **Código inexistente com resposta vazia muda.** `SEX: "T"` devolvia zero linhas com dica
+  genérica; a dica agora diz que o código não existe na codelist e sugere os parecidos
+  (`SEX_T`…). Só lê codelists do cache: nenhuma ida a mais à OIT.
+- **`search` prometia consulta em português** e devolvia lista vazia para "desemprego": o texto
+  vinha do `@sbissoli/mcp-search`; com a 0.10.0, este servidor declara `queryLanguages:
+  "English"`.
+- **Rótulos com o apóstrofo de planilha** (`'0-14` → `0-14`): 5 dos 55 rótulos de `CL_AGE`.
+  Só sai o apóstrofo seguido de dígito; rótulo, não valor.
 
 ### Alterado
 

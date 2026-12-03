@@ -209,3 +209,167 @@ describe("helpers puros", () => {
     ]);
   });
 });
+
+describe("período após a edição (sonda 02/12/2026: projeção sem marca)", () => {
+  // Espelha a mensagem crua medida: BRA no dataflow modelado, 2024 com OBS_STATUS R,
+  // 2026–2027 sem status. A estrutura do stub tem LAST_UPDATE 31/07/2026.
+  function dataComProjecao() {
+    const m = dataMessage();
+    m.data.structure.dimensions.observation = [
+      { id: "TIME_PERIOD", values: [{ id: "2024" }, { id: "2026" }, { id: "2027" }] },
+    ];
+    m.data.structure.attributes.observation = [{ id: "OBS_STATUS", values: [{ id: "R", name: "Real value" }] }];
+    (m.data as { dataSets: unknown }).dataSets = [{ series: { "0:0": { observations: { "0": [6.8, 0], "1": [5.4], "2": [5.2] } } } }];
+    return m;
+  }
+
+  it("marca só as linhas cujo período não terminou na edição, e avisa", async () => {
+    stubFetch(200, dataComProjecao());
+    const r = (await getDataHandler(ENV)({
+      dataflow: "DF_UNE_DEAP_SEX_AGE_RT",
+      filters: { REF_AREA: "BRA", SEX: "SEX_T" },
+      provenance_mode: "detailed",
+    })) as { structuredContent: Record<string, unknown> };
+    const rows = r.structuredContent.rows as Record<string, unknown>[];
+    expect(rows.map((x) => [x.TIME_PERIOD, x.period_after_release ?? false])).toEqual([
+      ["2024", false],
+      ["2026", true],
+      ["2027", true],
+    ]);
+    const notices = (r.structuredContent.provenance as Record<string, unknown>).notices as string[];
+    expect(notices.some((n) => n.startsWith("2 observation(s) are for periods that had not ended") && n.includes("2026-07-31"))).toBe(true);
+  });
+
+  it("série toda observada: nenhuma marca, nenhum aviso de projeção", async () => {
+    stubFetch();
+    const r = (await getDataHandler(ENV)({
+      dataflow: "DF_UNE_DEAP_SEX_AGE_RT",
+      filters: { REF_AREA: "BRA" },
+      provenance_mode: "detailed",
+    })) as { structuredContent: Record<string, unknown> };
+    expect((r.structuredContent.rows as Record<string, unknown>[]).some((x) => "period_after_release" in x)).toBe(false);
+    const notices = (r.structuredContent.provenance as Record<string, unknown>).notices as string[];
+    expect(notices.some((n) => n.includes("had not ended"))).toBe(false);
+  });
+});
+
+describe("resposta vazia nomeia o código inexistente (sonda 02/12/2026: SEX \"T\")", () => {
+  const vazio = { data: { structure: { dimensions: { series: [], observation: [] } }, dataSets: [{ series: {} }] } };
+  const clSex = {
+    data: {
+      codelists: [
+        {
+          id: "CL_SEX",
+          agencyID: "ILO",
+          version: "1.0",
+          name: "Sex",
+          codes: [
+            { id: "SEX_T", name: "Total" },
+            { id: "SEX_M", name: "Male" },
+            { id: "SEX_F", name: "Female" },
+          ],
+        },
+      ],
+    },
+  };
+
+  function stubComCodelist() {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        // Como em produção (`?references=all`): a codelist chega junto da estrutura.
+        if (url.includes("/dataflow/")) {
+          const m = structureMessage();
+          (m.data as { codelists: unknown[] }).codelists = clSex.data.codelists;
+          return new Response(JSON.stringify(m), { status: 200 });
+        }
+        if (url.includes("/data/")) return new Response(JSON.stringify(vazio), { status: 200 });
+        throw new Error(`fetch inesperado: ${url}`);
+      }),
+    );
+  }
+
+  /** KV de mentira: a leitura da estrutura grava as codelists nele, como em produção. */
+  function envComKv(): Env {
+    const m = new Map<string, string>();
+    return {
+      SDMX_CACHE: {
+        get: async (k: string) => (m.has(k) ? JSON.parse(m.get(k)!) : null),
+        put: async (k: string, v: string) => void m.set(k, v),
+      },
+    } as unknown as Env;
+  }
+
+  it("SEX \"T\": a dica diz que o código não existe e sugere SEX_T", async () => {
+    stubComCodelist();
+    const r = (await getDataHandler(envComKv())({
+      dataflow: "DF_UNE_DEAP_SEX_AGE_RT",
+      filters: { REF_AREA: "BRA", SEX: "T" },
+    })) as { structuredContent: Record<string, unknown> };
+    expect(r.structuredContent.rows_count).toBe(0);
+    const hint = String(r.structuredContent.hint);
+    expect(hint).toContain('SEX code "T" does not exist in CL_SEX');
+    expect(hint).toContain("SEX_T");
+  });
+
+  it("códigos válidos sem dado: a dica genérica de sempre", async () => {
+    stubComCodelist();
+    const r = (await getDataHandler(envComKv())({
+      dataflow: "DF_UNE_DEAP_SEX_AGE_RT",
+      filters: { REF_AREA: "BRA", SEX: "SEX_F" },
+    })) as { structuredContent: Record<string, unknown> };
+    expect(String(r.structuredContent.hint)).toMatch(/^No observations for this selection/);
+  });
+});
+
+describe("paginação e ordem estável (sonda 02/12/2026: 504 linhas sem corte)", () => {
+  function muitas(n: number) {
+    const m = dataMessage();
+    const anos = Array.from({ length: n }, (_, i) => ({ id: String(2100 - i) })); // de propósito fora de ordem
+    m.data.structure.dimensions.observation = [{ id: "TIME_PERIOD", values: anos }];
+    const obs: Record<string, number[]> = {};
+    anos.forEach((_, i) => (obs[String(i)] = [i]));
+    (m.data as { dataSets: unknown }).dataSets = [{ series: { "0:0": { observations: obs } } }];
+    return m;
+  }
+
+  it("corta no padrão (50), diz o total e o próximo offset, e ordena o período crescente", async () => {
+    stubFetch(200, muitas(130));
+    const r = (await getDataHandler(ENV)({
+      dataflow: "DF_UNE_DEAP_SEX_AGE_RT",
+      filters: { REF_AREA: "BRA" },
+    })) as { structuredContent: Record<string, unknown> };
+    const sc = r.structuredContent;
+    expect(sc).toMatchObject({ total_rows: 130, rows_count: 50, offset: 0, has_more: true, next_offset: 50 });
+    const anos = (sc.rows as Array<{ TIME_PERIOD: string }>).map((x) => x.TIME_PERIOD);
+    expect(anos[0]).toBe("1971");
+    expect([...anos].sort()).toEqual(anos);
+    expect(String(sc.hint)).toContain("Showing 50 of 130");
+  });
+
+  it("a última página fecha sem next_offset e sem dica", async () => {
+    stubFetch(200, muitas(130));
+    const r = (await getDataHandler(ENV)({
+      dataflow: "DF_UNE_DEAP_SEX_AGE_RT",
+      filters: { REF_AREA: "BRA" },
+      offset: 100,
+      limit: 75,
+    })) as { structuredContent: Record<string, unknown> };
+    const sc = r.structuredContent;
+    expect(sc).toMatchObject({ total_rows: 130, rows_count: 30, offset: 100, has_more: false });
+    expect(sc).not.toHaveProperty("next_offset");
+    expect(sc).not.toHaveProperty("hint");
+    expect((sc.rows as Array<{ TIME_PERIOD: string }>).at(-1)!.TIME_PERIOD).toBe("2100");
+  });
+
+  it("offset além do fim: dica explícita, não lista vazia muda", async () => {
+    stubFetch(200, muitas(10));
+    const r = (await getDataHandler(ENV)({
+      dataflow: "DF_UNE_DEAP_SEX_AGE_RT",
+      filters: { REF_AREA: "BRA" },
+      offset: 50,
+    })) as { structuredContent: Record<string, unknown> };
+    expect(String(r.structuredContent.hint)).toContain("offset 50 is past the last of 10");
+  });
+});

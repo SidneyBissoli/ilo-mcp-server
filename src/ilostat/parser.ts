@@ -25,8 +25,11 @@
  */
 
 export interface SdmxComponentValue {
-  id: string;
+  /** Atributo codificado (OBS_STATUS, UNIT_MULT…). */
+  id?: string;
   name?: string;
+  /** Atributo de texto livre (SOURCE, NOTE_SOURCE, NOTE_INDICATOR…): sem id, só o texto. */
+  value?: string;
 }
 
 export interface SdmxComponent {
@@ -103,7 +106,8 @@ function attributeValue(attr: SdmxComponent | undefined, idx: unknown): Observat
   const av = attr.values[Number(idx)];
   if (!av) return null;
   const id = av.id ?? null;
-  const name = av.name ?? null;
+  // Texto livre (SOURCE, NOTE_*) vem em `value`, sem id: é o rótulo, verbatim.
+  const name = av.name ?? (typeof av.value === "string" && av.value.trim() ? av.value : null);
   return id === null && name === null ? null : { id, name };
 }
 
@@ -174,7 +178,11 @@ export function parseSdmxData(msg: unknown): ParsedSdmxData {
           // Aqui índice null é "não informado" — sem a inferência dos de série.
           for (let i = 0; i < obsAttrs.length; i++) {
             const attr = obsAttrs[i];
-            // Valor sem id e sem rótulo (ex.: SOURCE interno da OIT) não informa nada.
+            // Valor sem id e sem texto não informa nada. Até 02/12/2026 o texto livre
+            // (`value`) também caía aqui, por um julgamento feito sobre os modelados
+            // ("ILO - Modelled Estimates"): no dado nacional ele é a PESQUISA de origem
+            // (Brasil 2010–2024: PNAD até 2011, PNAD Contínua depois) e a nota de quebra
+            // ("Break in series: Methodology revised") — sumiam, e a série parecia contínua.
             const v = attributeValue(attr, obsVal[i + 1]);
             if (!attr || !v) continue;
             attributes ??= {};

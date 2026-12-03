@@ -78,6 +78,20 @@ describe("parseSdmxData", () => {
     expect(parsed.rows[0]?.attributes).toBeNull();
   });
 
+  it("texto livre da OIT (SOURCE, NOTE_*) vem verbatim, sem id (sonda 02/12/2026: sumia)", () => {
+    const msg = dataMessage() as { data: { structure: { attributes: { observation: unknown[] } } } };
+    // Forma medida em sdmx.ilo.org (BRA, DF_UNE_DEAP_SEX_AGE_RT): `value` no lugar de id/name.
+    msg.data.structure.attributes.observation = [
+      { id: "SOURCE", values: [{ value: "HS - Pesquisa Nacional por Amostra de Domicílios Contínua" }] },
+      { id: "NOTE_INDICATOR", values: [{ value: "   " }] },
+    ];
+    const parsed = parseSdmxData(msg);
+    // "0": [7.9, 0] → SOURCE índice 0; NOTE_INDICATOR sem índice (e o texto em branco não contaria)
+    expect(parsed.rows[0]?.attributes).toEqual({
+      SOURCE: { id: null, name: "HS - Pesquisa Nacional por Amostra de Domicílios Contínua" },
+    });
+  });
+
   it("mensagem sem structure lança erro", () => {
     expect(() => parseSdmxData({ data: { dataSets: [] } })).toThrow("sem bloco structure");
   });

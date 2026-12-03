@@ -232,6 +232,18 @@ the test suite, so the documentation cannot point at an id the search would not 
   out (HTTP 504) on unrestricted queries, so the server never issues one; for broad panels, split
   the areas into batches and/or paginate by period (`start_period`/`end_period`). The error
   message explains how.
+- **`ilo_get_data` returns at most 75 observations per call (default 50), in a stable order**
+  (dimension by dimension, period last): `total_rows` says how many the selection has, and
+  `offset`/`next_offset` page through the rest (since 1.8.0). Measured on 2026-12-02: six
+  countries with no sex/age filter came to 504 observations, ~450,000 characters in one answer;
+  a page of 75 is ~66,000.
+- **A row marked `period_after_release`** is for a period that had not ended when the dataflow
+  was released (`data_vintage`), so it cannot be an observation: for ILO modelled estimates it is
+  a current-year estimate or a projection (since 1.8.0). The ILO itself marks only its observed
+  benchmark (`OBS_STATUS` "Real value"); the later years carry no status at all.
+- **An empty answer names a code that does not exist** in the dimension's codelist (e.g.
+  `SEX: "T"` → "does not exist in CL_SEX (similar: SEX_T…)"), instead of a generic hint
+  (since 1.8.0).
 - **One live REST call per data query.** Data is never cached — every `ilo_get_data` result is
   fetched from ILOSTAT at request time. Dataflow structures (TTL 24 h) and codelists (TTL 7 days,
   shared across dataflows) are cached.
@@ -240,9 +252,11 @@ the test suite, so the documentation cannot point at an id the search would not 
 - **`retrieved_at` is always the real instant of extraction from ILOSTAT**, preserved alongside
   any cached value — never the build or response time. Cached responses say so
   (`served_from_cache: true`).
-- **The indicator catalogue is a local snapshot** (~1,210 dataflows), refreshed periodically; its
-  own `retrieved_at` is reported in the provenance of `ilo_search_indicators`, so its age is
-  always visible.
+- **The indicator catalogue is a local snapshot** (~1,220 dataflows), refreshed by the Worker
+  itself every Monday at 06:00 UTC from the ILO's official catalogue (since 1.8.0; until then only
+  by hand, and on 2026-12-02 it was four months old and missed eight new dataflows). Its own
+  `retrieved_at` is reported in the provenance of `ilo_search_indicators`, so its age is always
+  visible.
 - **Every upstream call carries an identifiable User-Agent** (service URL + contact), so ILO
   administrators can reach the operator.
 - **Every upstream call has a timeout and a retry policy** (since 1.1.0, measured against the
@@ -262,9 +276,11 @@ the test suite, so the documentation cannot point at an id the search would not 
 - **`notices`** (`ilo_get_data`) — each distinct value of `OBS_STATUS` (the SDMX
   status/disclaimer channel, e.g. "Break in series"), `UNIT_MEASURE` and `UNIT_MULT` (e.g.
   "Thousands": the unit and scale are part of the number) found in the rows, with the number
-  of observations carrying it. Repeated in the text footer; absent when there is nothing to
-  say. Technical per-observation attributes (`DECIMALS` etc.) stay on the rows
-  (`rows[].attributes`).
+  of observations carrying it — and, since 1.8.0, the ILO's free-text `SOURCE` (the survey the
+  value comes from) and notes (`NOTE_SOURCE`, `NOTE_INDICATOR`, `NOTE_CLASSIF`), so a change of
+  survey in the middle of a series shows up as two `SOURCE` lines (Brazil 2010–2024: PNAD, then
+  PNAD Contínua). Repeated in the text footer; absent when there is nothing to say. Technical
+  per-observation attributes (`DECIMALS` etc.) stay on the rows (`rows[].attributes`).
 - **`revision`** (since contract 1.3, server 1.6.4) — always `current`: ILOSTAT serves only its
   current release and may revise it later; on data answers the note says the ILO re-estimates
   modelled series (`_2` ids) at each release, past years included.
@@ -324,9 +340,12 @@ Notes for operators:
   Node's `fetch` (undici) sends by default; every upstream call therefore sets
   `Accept-Language: en` explicitly (Cloudflare's runtime sends no such header, so the Worker was
   never affected). It also expects an identifiable User-Agent.
-- **Catalogue refresh** is manual (no cron): quarterly, or immediately if a dataflow that exists
-  upstream does not show up in search. Procedure: the three seed commands above. Data queries are
-  always live, so only the search catalogue can age — and its age is exposed in provenance.
+- **Catalogue refresh** is automatic since 1.8.0: a weekly Cron Trigger (Mondays 06:00 UTC) runs
+  `scheduled` in `src/index.ts`, which downloads the official catalogue and swaps the D1 contents
+  in one transaction. A catalogue under 100 dataflows, or more than 10% smaller than the current
+  one, is refused and the old one stays (the failure shows in the Cron Triggers panel). The seed
+  commands above remain for a new D1 or to refresh at once. Data queries are always live, so only
+  the search catalogue can age — and its age is exposed in provenance.
 
 ## Evals
 

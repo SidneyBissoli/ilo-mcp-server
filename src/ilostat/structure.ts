@@ -147,13 +147,31 @@ export function parseStructureMessage(msg: unknown): {
   return { structure, codelists: mapCodelists(data?.codelists) };
 }
 
+/**
+ * Rótulo de código sem o apóstrofo de planilha. A OIT exporta alguns rótulos de
+ * idade com o prefixo que o Excel usa para não ler "0-14" como data: medido em
+ * 02/12/2026, 5 dos 55 de CL_AGE (`'0-14`, `'0-4`, `'5-17`, `'5-9`… — grupo
+ * AGE_CLDVERSION) e nenhum em CL_AREA, CL_SEX, CL_ECO, CL_OCU, CL_EDU, CL_STE,
+ * CL_GEO e CL_CUR. Só sai o apóstrofo seguido de DÍGITO: é o padrão do artefato,
+ * e um apóstrofo com sentido em outro lugar fica. Rótulo, não valor estatístico —
+ * o "dado cru" de `ilo_get_data` não muda.
+ */
+export function cleanCodeLabel(name: string | null): string | null {
+  return name === null ? null : name.replace(/^'(?=\d)/, "");
+}
+
+/** Aplica `cleanCodeLabel` a uma codelist inteira (também às já gravadas no cache). */
+export function cleanCodelist(cl: Codelist): Codelist {
+  return { ...cl, codes: cl.codes.map((c) => ({ id: c.id, name: cleanCodeLabel(c.name) })) };
+}
+
 function mapCodelists(raw: NonNullable<SdmxStructureMessage["data"]>["codelists"]): Codelist[] {
   return (raw ?? []).map((cl) => ({
     id: cl.id,
     agency: cl.agencyID ?? "ILO",
     version: cl.version ?? "1.0",
     name: cl.name ?? null,
-    codes: (cl.codes ?? []).map((c) => ({ id: c.id, name: c.name ?? null })),
+    codes: (cl.codes ?? []).map((c) => ({ id: c.id, name: cleanCodeLabel(c.name ?? null) })),
   }));
 }
 
