@@ -373,3 +373,91 @@ describe("paginação e ordem estável (sonda 02/12/2026: 504 linhas sem corte)"
     expect(String(r.structuredContent.hint)).toContain("offset 50 is past the last of 10");
   });
 });
+
+describe("área inexistente (sonda das quatro camadas, 02/12/2026: \"XYZ\" → HTTP 500 ORA-00936 da OIT)", () => {
+  const clArea = {
+    id: "CL_AREA",
+    agencyID: "ILO",
+    version: "1.0",
+    name: "Area",
+    codes: [
+      { id: "BRA", name: "Brazil" },
+      { id: "ARG", name: "Argentina" },
+    ],
+  };
+  const ORA = "ORA-00936: missing expression\nhttps://docs.oracle.com/error-help/db/ora-00936/";
+
+  /** Estrutura com CL_AREA (como `?references=all` em produção); dados: `dataStatus`/`dataBody`. */
+  function stub(dataStatus: number, dataBody: string, comCodelist = true) {
+    const dados: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/dataflow/")) {
+          const m = structureMessage();
+          if (comCodelist) (m.data as { codelists: unknown[] }).codelists = [clArea];
+          return new Response(JSON.stringify(m), { status: 200 });
+        }
+        if (url.includes("/data/")) {
+          dados.push(url);
+          return new Response(dataBody, { status: dataStatus });
+        }
+        throw new Error(`fetch inesperado: ${url}`);
+      }),
+    );
+    return dados;
+  }
+
+  function envComKv(): Env {
+    const m = new Map<string, string>();
+    return {
+      SDMX_CACHE: {
+        get: async (k: string) => (m.has(k) ? JSON.parse(m.get(k)!) : null),
+        put: async (k: string, v: string) => void m.set(k, v),
+      },
+    } as unknown as Env;
+  }
+
+  const texto = (r: unknown) => JSON.stringify(r);
+
+  it("nenhuma área existe (\"Brazil\"): erro que nomeia o código e sugere BRA, sem ir à OIT", async () => {
+    const dados = stub(500, ORA);
+    const r = await getDataHandler(envComKv())({ dataflow: "DF_UNE_DEAP_SEX_AGE_RT", filters: { REF_AREA: "Brazil" } });
+    expect((r as { isError?: boolean }).isError).toBe(true);
+    expect(texto(r)).toContain('REF_AREA code \\"Brazil\\" does not exist in CL_AREA (similar: BRA)');
+    expect(texto(r)).not.toContain("retrying later may succeed");
+    expect(dados).toEqual([]);
+  });
+
+  it("uma área existe e outra não (BRA+XYZ): os dados vêm e o código inexistente é avisado", async () => {
+    stub(200, JSON.stringify(dataMessage()));
+    const r = (await getDataHandler(envComKv())({
+      dataflow: "DF_UNE_DEAP_SEX_AGE_RT",
+      filters: { REF_AREA: ["BRA", "XYZ"] },
+    })) as { structuredContent: Record<string, unknown> };
+    expect(r.structuredContent.rows_count).toBe(2);
+    expect(String(r.structuredContent.hint)).toContain('REF_AREA code "XYZ" does not exist in CL_AREA');
+    const notices = (r.structuredContent.provenance as { notices?: string[] }).notices ?? [];
+    expect(notices.some((n) => n.includes('"XYZ" does not exist'))).toBe(true);
+  });
+
+  it("área válida sem linha (ARG pedida, só BRA veio): nada de aviso de código inexistente", async () => {
+    stub(200, JSON.stringify(dataMessage()));
+    const r = (await getDataHandler(envComKv())({
+      dataflow: "DF_UNE_DEAP_SEX_AGE_RT",
+      filters: { REF_AREA: ["BRA", "ARG"] },
+    })) as { structuredContent: Record<string, unknown> };
+    expect(r.structuredContent.hint).toBeUndefined();
+  });
+
+  it("codelist fora do cache: o 500 ORA-00936 NÃO é repetido e vira erro de código, não de queda", async () => {
+    const dados = stub(500, ORA, false);
+    const r = await getDataHandler(ENV)({ dataflow: "DF_UNE_DEAP_SEX_AGE_RT", filters: { REF_AREA: "XYZ" } });
+    expect((r as { isError?: boolean }).isError).toBe(true);
+    expect(texto(r)).toContain("ORA-00936");
+    expect(texto(r)).toContain("not an outage");
+    expect(texto(r)).not.toContain("retrying later may succeed");
+    expect(dados).toHaveLength(1);
+  });
+});

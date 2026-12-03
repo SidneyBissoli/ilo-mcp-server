@@ -40,7 +40,8 @@ jobs:
     # sem fechar a conexão — descarte silencioso em firewall, medido no
     # senado-br-mcp em 12/09/2026 — e aí cada requisição só morre no timeout
     # dela, o job nunca falha sozinho e vai até as 6 h padrão do GitHub.
-    # Rodada real aqui leva no máximo ~2,5 min.
+    # Rodada real aqui leva no máximo ~2,5 min (contrato); as camadas ao vivo
+    # somam ~30 s (medido no laptop em 02/12/2026).
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -58,3 +59,19 @@ jobs:
         env:
           INTEGRATION_TESTS: '1'
         run: npx vitest run tests/key-dataflows-contract.integration.test.ts
+
+      # Camada 2 das quatro (plano do portfólio, aqui desde 02/12/2026): toda tool, pelo servidor
+      # real, contra a OIT, com o conteúdo conferido (tests/support/tool-cases.ts). Fonte fora =
+      # caso pulado com aviso (`aoVivo`); check que falha = defeito ou mudança no dado — a mesma
+      # tabela roda na reprodução do `npm test`, e reprodução verde + aqui vermelho = a FONTE mudou.
+      - name: Every tool, live (layer 2)
+        env:
+          INTEGRATION_TESTS: '1'
+        run: npx vitest run tests/live/tools-live.live.test.ts
+
+      # Portões de tamanho e de teto: o pior caso de cada tool, e o mesmo com o `limit` máximo
+      # anunciado, cabem nos ~80 mil caracteres que o cliente recebe.
+      - name: Size and ceiling gates, live
+        env:
+          INTEGRATION_TESTS: '1'
+        run: npx vitest run tests/live/tamanho.live.test.ts

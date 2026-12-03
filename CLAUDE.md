@@ -104,6 +104,22 @@ em Node. Os que vale conhecer:
 - `tests/key-dataflows-contract.integration.test.ts` — LIVE contra a OIT; só roda com
   `INTEGRATION_TESTS=1` (workflow `integration.yml`).
 
+**Quatro camadas por tool** (desde 1.8.1, pelo `@sbissoli/mcp-tool-tests`; cliente comum em
+`tests/support/chamar-tool.ts`, que troca os caches antes de cada chamada):
+
+- `tests/support/tool-cases.ts` — UMA tabela, casos com checks de CONTEÚDO (valor que a OIT revisa
+  vira faixa ou relação; código, rótulo e ordem são exatos). Tool nova = caso novo aqui.
+- (1) `tests/tool-coverage.test.ts` — toda tool do `tools/list` tem caso, gravação, consulta em
+  `evals/fixtures/queries.ts` e pergunta em `evals/answers.ts`; toda tool com `limit` tem `offset` e
+  caso amplo (`tests/support/casos-amplos.ts`).
+- (2) `tests/live/*.live.test.ts` — os casos e os portões de tamanho/teto contra a OIT, no
+  `integration.yml`. Reprodução verde + ao vivo vermelho = a fonte mudou.
+- (3) `tests/tools/tool-replay.test.ts` — os casos contra `tests/fixtures/tools/<id>.json.gz`,
+  gravados só por `npm run fixtures:record [-- <termo do id>]` (grava só se o check passa ao vivo).
+  Mudou o que a tool pergunta à fonte = regravar o caso.
+- (4b) `npm run eval:answers [-- --only <id>]` — `claude -p` na assinatura contra a produção; não
+  cobra API, ao contrário de `npm run eval`.
+
 ## Trava da superfície e impressão digital no registro
 
 **Mudou a superfície sem subir a versão = build vermelho e deploy recusado.**
