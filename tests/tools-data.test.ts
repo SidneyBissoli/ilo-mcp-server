@@ -278,18 +278,32 @@ describe("resposta vazia nomeia o código inexistente (sonda 02/12/2026: SEX \"T
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
-        if (url.includes("/dataflow/")) return new Response(JSON.stringify(structureMessage()), { status: 200 });
-        if (url.includes("/codelist/ILO/CL_SEX/")) return new Response(JSON.stringify(clSex), { status: 200 });
-        if (url.includes("/codelist/")) return new Response("{}", { status: 404 });
+        // Como em produção (`?references=all`): a codelist chega junto da estrutura.
+        if (url.includes("/dataflow/")) {
+          const m = structureMessage();
+          (m.data as { codelists: unknown[] }).codelists = clSex.data.codelists;
+          return new Response(JSON.stringify(m), { status: 200 });
+        }
         if (url.includes("/data/")) return new Response(JSON.stringify(vazio), { status: 200 });
         throw new Error(`fetch inesperado: ${url}`);
       }),
     );
   }
 
+  /** KV de mentira: a leitura da estrutura grava as codelists nele, como em produção. */
+  function envComKv(): Env {
+    const m = new Map<string, string>();
+    return {
+      SDMX_CACHE: {
+        get: async (k: string) => (m.has(k) ? JSON.parse(m.get(k)!) : null),
+        put: async (k: string, v: string) => void m.set(k, v),
+      },
+    } as unknown as Env;
+  }
+
   it("SEX \"T\": a dica diz que o código não existe e sugere SEX_T", async () => {
     stubComCodelist();
-    const r = (await getDataHandler(ENV)({
+    const r = (await getDataHandler(envComKv())({
       dataflow: "DF_UNE_DEAP_SEX_AGE_RT",
       filters: { REF_AREA: "BRA", SEX: "T" },
     })) as { structuredContent: Record<string, unknown> };
@@ -301,7 +315,7 @@ describe("resposta vazia nomeia o código inexistente (sonda 02/12/2026: SEX \"T
 
   it("códigos válidos sem dado: a dica genérica de sempre", async () => {
     stubComCodelist();
-    const r = (await getDataHandler(ENV)({
+    const r = (await getDataHandler(envComKv())({
       dataflow: "DF_UNE_DEAP_SEX_AGE_RT",
       filters: { REF_AREA: "BRA", SEX: "SEX_F" },
     })) as { structuredContent: Record<string, unknown> };
@@ -320,18 +334,18 @@ describe("paginação e ordem estável (sonda 02/12/2026: 504 linhas sem corte)"
     return m;
   }
 
-  it("corta em limit, diz o total e o próximo offset, e ordena o período crescente", async () => {
+  it("corta no padrão (50), diz o total e o próximo offset, e ordena o período crescente", async () => {
     stubFetch(200, muitas(130));
     const r = (await getDataHandler(ENV)({
       dataflow: "DF_UNE_DEAP_SEX_AGE_RT",
       filters: { REF_AREA: "BRA" },
     })) as { structuredContent: Record<string, unknown> };
     const sc = r.structuredContent;
-    expect(sc).toMatchObject({ total_rows: 130, rows_count: 100, offset: 0, has_more: true, next_offset: 100 });
+    expect(sc).toMatchObject({ total_rows: 130, rows_count: 50, offset: 0, has_more: true, next_offset: 50 });
     const anos = (sc.rows as Array<{ TIME_PERIOD: string }>).map((x) => x.TIME_PERIOD);
     expect(anos[0]).toBe("1971");
     expect([...anos].sort()).toEqual(anos);
-    expect(String(sc.hint)).toContain("Showing 100 of 130");
+    expect(String(sc.hint)).toContain("Showing 50 of 130");
   });
 
   it("a última página fecha sem next_offset e sem dica", async () => {
@@ -340,6 +354,7 @@ describe("paginação e ordem estável (sonda 02/12/2026: 504 linhas sem corte)"
       dataflow: "DF_UNE_DEAP_SEX_AGE_RT",
       filters: { REF_AREA: "BRA" },
       offset: 100,
+      limit: 75,
     })) as { structuredContent: Record<string, unknown> };
     const sc = r.structuredContent;
     expect(sc).toMatchObject({ total_rows: 130, rows_count: 30, offset: 100, has_more: false });

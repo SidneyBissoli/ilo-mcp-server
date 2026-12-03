@@ -155,6 +155,15 @@ export interface CodelistWithOrigin {
   servedFromCache: boolean;
 }
 
+/**
+ * Codelist SÓ do cache, sem ir à origem — para quem só quer conferir códigos de
+ * passagem (a dica da resposta vazia de `ilo_get_data`): a leitura da estrutura
+ * já grava todas as codelists do dataflow; se não estiver lá, quem chama segue sem.
+ */
+export async function cachedCodelist(env: Env, ref: CodelistRef): Promise<Codelist | null> {
+  return (await kvGet<Codelist>(env, codelistKvKey(ref)))?.value ?? null;
+}
+
 /** Codelist por referência (KV, TTL 7 dias; compartilhada entre dataflows). */
 export async function getCodelist(env: Env, ref: CodelistRef): Promise<CodelistWithOrigin> {
   const url = codelistUrl(ref);

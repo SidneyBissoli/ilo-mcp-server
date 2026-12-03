@@ -13,7 +13,7 @@ import { buildDataKey } from "../ilostat/key.js";
 import type { ObservationRow } from "../ilostat/parser.js";
 import { periodAfterRelease } from "../ilostat/periods.js";
 import { ILOSTAT_VALUES_REVISION, ilostatProvenance, provenance } from "../ilostat/provenance.js";
-import { fetchData, getCodelist, getDataflowStructure, structureUrl } from "../ilostat/sdmx.js";
+import { cachedCodelist, fetchData, getDataflowStructure, structureUrl } from "../ilostat/sdmx.js";
 import type { DataflowStructure } from "../ilostat/structure.js";
 import type { Env } from "../types.js";
 import type { RecordUsage } from "../usage-core.js";
@@ -44,9 +44,20 @@ export function timePeriodLabel(
  * certo com a escala. A escala viaja SEMPRE nas linhas; `notices` resume a da
  * resposta inteira nos dois modos da proveniência (no `concise` desde o contrato
  * 1.3, 15/10/2026) e, por isso, também no rodapé de texto ("Notices from the source").
- * Atributos técnicos (DECIMALS, SOURCE etc.) ficam só nas linhas.
+ * Desde 02/12/2026 também o texto livre (SOURCE, NOTE_*), ver a lista. Atributos
+ * técnicos (DECIMALS, UPPER/LOWER_BOUND) ficam só nas linhas.
  */
-export const NOTICE_ATTRIBUTES = ["OBS_STATUS", "UNIT_MEASURE", "UNIT_MULT"] as const;
+export const NOTICE_ATTRIBUTES = [
+  "OBS_STATUS",
+  "UNIT_MEASURE",
+  "UNIT_MULT",
+  // Texto livre da OIT (desde 02/12/2026): a pesquisa de origem e as notas. No resumo,
+  // a troca de pesquisa no meio da série salta aos olhos (dois SOURCE com contagens).
+  "SOURCE",
+  "NOTE_SOURCE",
+  "NOTE_INDICATOR",
+  "NOTE_CLASSIF",
+] as const;
 
 /** Avisos da origem: valores distintos dos NOTICE_ATTRIBUTES, verbatim + contagem. */
 export function noticesFromRows(rows: ObservationRow[]): string[] {
@@ -55,7 +66,7 @@ export function noticesFromRows(rows: ObservationRow[]): string[] {
     for (const attr of NOTICE_ATTRIBUTES) {
       const v = row.attributes?.[attr];
       if (!v) continue;
-      const label = `${attr} ${v.id ?? "?"}${v.name ? ` (${v.name})` : ""}`;
+      const label = v.id ? `${attr} ${v.id}${v.name ? ` (${v.name})` : ""}` : `${attr}: ${v.name ?? "?"}`;
       counts.set(label, (counts.get(label) ?? 0) + 1);
     }
   }
@@ -79,9 +90,9 @@ const EMPTY_HINT =
  * Códigos filtrados que NÃO existem na codelist da dimensão, com sugestões.
  * Sonda de 02/12/2026: `SEX: "T"` (em vez de `SEX_T`) devolvia zero linhas com a
  * dica genérica — o modelo não sabia se o país não tinha dado ou se o código
- * estava errado. Só roda na resposta vazia: as codelists já estão no cache (a
- * estrutura as grava), então o caminho feliz não paga nada. Codelist que não
- * carrega não impede a resposta: volta a dica genérica.
+ * estava errado. Só roda na resposta vazia e só lê o CACHE (a leitura da
+ * estrutura grava as codelists): nenhuma ida a mais à OIT. Codelist fora do
+ * cache = dica genérica, como antes.
  */
 export async function unknownCodes(
   env: Env,
@@ -92,12 +103,9 @@ export async function unknownCodes(
   for (const dim of structure.dimensions) {
     const pedidos = [filters[dim.id] ?? []].flat().map((c) => c.trim()).filter(Boolean);
     if (!pedidos.length || !dim.codelist) continue;
-    let codes: Array<{ id: string; name: string | null }>;
-    try {
-      codes = (await getCodelist(env, dim.codelist)).codelist.codes;
-    } catch {
-      continue;
-    }
+    const cl = await cachedCodelist(env, dim.codelist).catch(() => null);
+    if (!cl) continue;
+    const codes = cl.codes;
     const ids = new Set(codes.map((c) => c.id));
     for (const pedido of pedidos.filter((c) => !ids.has(c))) {
       const p = pedido.toLowerCase();
@@ -126,13 +134,14 @@ async function emptyHint(
 }
 
 /**
- * Linhas por página. Medido ao vivo em 02/12/2026 (6 países × 10 anos, sem filtro de sexo/idade = 504
- * observações): ~570 caracteres de texto por linha — 100 linhas = 57 mil, 150 = 85 mil, acima dos 80 mil
- * que o Claude Code repassa (`LIMITE_RESPOSTA_CARACTERES` do mcp-tool-tests). Antes não havia corte nenhum:
- * a mesma consulta devolvia as 504 linhas (~290 mil caracteres).
+ * Linhas por página. Medido ao vivo em 02/12/2026 (6 países, sem filtro de sexo/idade = 504
+ * observações): ~910 caracteres de texto por linha depois que a pesquisa de origem e as notas da OIT
+ * passaram a vir (o texto é o JSON indentado do mcp-provenance) — 100 linhas = 90 mil, acima dos 80 mil
+ * que o Claude Code repassa (`LIMITE_RESPOSTA_CARACTERES` do mcp-tool-tests); 75 = ~68 mil. Antes não
+ * havia corte nenhum: a mesma consulta devolvia as 504 linhas (~450 mil caracteres).
  */
-export const ROWS_DEFAULT = 100;
-export const ROWS_MAX = 120;
+export const ROWS_DEFAULT = 50;
+export const ROWS_MAX = 75;
 
 /**
  * Ordem estável: dimensão a dimensão, na ordem das colunas, e o período por último
