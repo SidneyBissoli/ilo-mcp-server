@@ -13,7 +13,8 @@ import { buildDataKey } from "../ilostat/key.js";
 import type { ObservationRow } from "../ilostat/parser.js";
 import { periodAfterRelease } from "../ilostat/periods.js";
 import { ILOSTAT_VALUES_REVISION, ilostatProvenance, provenance } from "../ilostat/provenance.js";
-import { fetchData, getDataflowStructure, structureUrl } from "../ilostat/sdmx.js";
+import { fetchData, getCodelist, getDataflowStructure, structureUrl } from "../ilostat/sdmx.js";
+import type { DataflowStructure } from "../ilostat/structure.js";
 import type { Env } from "../types.js";
 import type { RecordUsage } from "../usage-core.js";
 import { withUsage } from "../usage-wrap.js";
@@ -70,6 +71,86 @@ export function afterReleaseNotice(n: number, dataVintage: string | null): strin
   );
 }
 
+const EMPTY_HINT =
+  "No observations for this selection. Check the codes with ilo_list_dimension_values " +
+  "and the period with start_period/end_period — some series do not cover all areas or years.";
+
+/**
+ * Códigos filtrados que NÃO existem na codelist da dimensão, com sugestões.
+ * Sonda de 02/12/2026: `SEX: "T"` (em vez de `SEX_T`) devolvia zero linhas com a
+ * dica genérica — o modelo não sabia se o país não tinha dado ou se o código
+ * estava errado. Só roda na resposta vazia: as codelists já estão no cache (a
+ * estrutura as grava), então o caminho feliz não paga nada. Codelist que não
+ * carrega não impede a resposta: volta a dica genérica.
+ */
+export async function unknownCodes(
+  env: Env,
+  structure: DataflowStructure,
+  filters: Record<string, string | string[]>,
+): Promise<string[]> {
+  const out: string[] = [];
+  for (const dim of structure.dimensions) {
+    const pedidos = [filters[dim.id] ?? []].flat().map((c) => c.trim()).filter(Boolean);
+    if (!pedidos.length || !dim.codelist) continue;
+    let codes: Array<{ id: string; name: string | null }>;
+    try {
+      codes = (await getCodelist(env, dim.codelist)).codelist.codes;
+    } catch {
+      continue;
+    }
+    const ids = new Set(codes.map((c) => c.id));
+    for (const pedido of pedidos.filter((c) => !ids.has(c))) {
+      const p = pedido.toLowerCase();
+      const parecidos = codes
+        .filter((c) => c.id.toLowerCase().includes(p) || (c.name ?? "").toLowerCase().includes(p))
+        .slice(0, 5)
+        .map((c) => c.id);
+      out.push(
+        `${dim.id} code "${pedido}" does not exist in ${dim.codelist.id}` +
+          (parecidos.length ? ` (similar: ${parecidos.join(", ")})` : ""),
+      );
+    }
+  }
+  return out;
+}
+
+async function emptyHint(
+  env: Env,
+  structure: DataflowStructure,
+  filters: Record<string, string | string[]>,
+): Promise<string> {
+  const ruins = await unknownCodes(env, structure, filters);
+  return ruins.length
+    ? `No observations: ${ruins.join("; ")}. Resolve codes with ilo_list_dimension_values (use its search).`
+    : EMPTY_HINT;
+}
+
+/**
+ * Linhas por página. Medido ao vivo em 02/12/2026 (6 países × 10 anos, sem filtro de sexo/idade = 504
+ * observações): ~570 caracteres de texto por linha — 100 linhas = 57 mil, 150 = 85 mil, acima dos 80 mil
+ * que o Claude Code repassa (`LIMITE_RESPOSTA_CARACTERES` do mcp-tool-tests). Antes não havia corte nenhum:
+ * a mesma consulta devolvia as 504 linhas (~290 mil caracteres).
+ */
+export const ROWS_DEFAULT = 100;
+export const ROWS_MAX = 120;
+
+/**
+ * Ordem estável: dimensão a dimensão, na ordem das colunas, e o período por último
+ * dentro de cada série. A mensagem SDMX não promete ordem (sonda de 02/12/2026:
+ * informalidade do Brasil veio 2016 antes de 2015), e a paginação por `offset`
+ * só é honesta se a mesma consulta devolver as linhas na mesma ordem.
+ */
+export function sortRows(rows: ObservationRow[], dimensionIds: readonly string[]): ObservationRow[] {
+  return [...rows].sort((a, b) => {
+    for (const d of dimensionIds) {
+      const x = a.dimensions[d] ?? "";
+      const y = b.dimensions[d] ?? "";
+      if (x !== y) return x < y ? -1 : 1;
+    }
+    return 0;
+  });
+}
+
 export function getDataHandler(env: Env) {
   return withToolErrors(
     async (args: {
@@ -78,8 +159,12 @@ export function getDataHandler(env: Env) {
       start_period?: string | undefined;
       end_period?: string | undefined;
       last_n_observations?: number | undefined;
+      limit?: number | undefined;
+      offset?: number | undefined;
       provenance_mode?: "concise" | "detailed" | undefined;
     }) => {
+      const limit = args.limit ?? ROWS_DEFAULT;
+      const offset = args.offset ?? 0;
       const estrutura = await getDataflowStructure(env, args.dataflow);
       const { structure } = estrutura;
       const { key, effectiveFilters } = buildDataKey(structure, args.filters ?? {});
@@ -92,7 +177,9 @@ export function getDataHandler(env: Env) {
       // Período não terminado na edição = não é observação (src/ilostat/periods.ts).
       const timeDim = structure.timeDimension ?? "TIME_PERIOD";
       let afterRelease = 0;
-      const rows = parsed.rows.map((r) => {
+      const ordenadas = sortRows(parsed.rows, parsed.dimensionIds);
+      const pagina = ordenadas.slice(offset, offset + limit);
+      const rows = pagina.map((r) => {
         const depois = periodAfterRelease(r.dimensions[timeDim], structure.dataVintage);
         if (depois) afterRelease++;
         return {
@@ -102,21 +189,30 @@ export function getDataHandler(env: Env) {
           ...(r.attributes ? { attributes: r.attributes } : {}),
         };
       });
-      const notices = noticesFromRows(parsed.rows);
+      const notices = noticesFromRows(pagina);
       if (afterRelease > 0) notices.push(afterReleaseNotice(afterRelease, structure.dataVintage));
 
       const data = {
         dataflow: { id: structure.id, version: structure.version, name: structure.name },
         columns: [...parsed.dimensionIds, "value"],
+        total_rows: ordenadas.length,
         rows_count: rows.length,
+        offset,
+        has_more: offset + rows.length < ordenadas.length,
+        ...(offset + rows.length < ordenadas.length ? { next_offset: offset + rows.length } : {}),
         rows,
-        ...(rows.length === 0
-          ? {
-              hint:
-                "No observations for this selection. Check the codes with ilo_list_dimension_values " +
-                "and the period with start_period/end_period — some series do not cover all areas or years.",
-            }
-          : {}),
+        ...(ordenadas.length === 0
+          ? { hint: await emptyHint(env, structure, args.filters ?? {}) }
+          : offset + rows.length < ordenadas.length
+            ? {
+                hint:
+                  `Showing ${rows.length} of ${ordenadas.length} observations — page with offset ` +
+                  `(next_offset), or narrow the selection: filter SEX/AGE and the other dimensions, ` +
+                  `or shorten the period.`,
+              }
+            : rows.length === 0
+              ? { hint: `offset ${offset} is past the last of ${ordenadas.length} observations.` }
+              : {}),
       };
 
       const timeLabel = timePeriodLabel(args.start_period, args.end_period, args.last_n_observations);
@@ -169,6 +265,8 @@ export function registerDataTools(server: McpServer, env: Env, record: RecordUsa
         "(filters, e.g. {\"REF_AREA\": [\"BRA\",\"ARG\"], \"SEX\": \"SEX_T\"}) and period " +
         "(start_period/end_period, e.g. \"2015\"/\"2024\"). REF_AREA is required, maximum 30 areas " +
         "per call — for broad panels, split areas into batches and/or paginate by period. " +
+        `Returns at most ${ROWS_MAX} observations per call (default ${ROWS_DEFAULT}), in a stable order: page with ` +
+        "offset (total_rows, has_more, next_offset). " +
         "Unfiltered dimensions return all their categories. Does not aggregate, convert or " +
         "otherwise transform values (raw ILOSTAT data only): read each value with the unit and " +
         "multiplier the ILO states in its row attributes (UNIT_MEASURE, UNIT_MULT — e.g. " +
@@ -212,6 +310,19 @@ export function registerDataTools(server: McpServer, env: Env, record: RecordUsa
           .max(100)
           .optional()
           .describe("Alternative to periods: only the latest N observations per series"),
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(ROWS_MAX)
+          .optional()
+          .describe(`Maximum observations returned (default ${ROWS_DEFAULT}, max ${ROWS_MAX}); total_rows says how many the selection has`),
+        offset: z
+          .number()
+          .int()
+          .min(0)
+          .optional()
+          .describe("Observations to skip, for pagination (default 0; next_offset gives the next page)"),
         provenance_mode: PROVENANCE_MODE_SCHEMA,
       }).strict(),
       outputSchema: z.looseObject({
@@ -223,7 +334,11 @@ export function registerDataTools(server: McpServer, env: Env, record: RecordUsa
           })
           .describe("The dataflow the observations come from"),
         columns: z.array(z.string()).describe("Dimension ids of each row, in SDMX order, followed by value"),
-        rows_count: z.number().describe("Number of observations returned"),
+        total_rows: z.number().describe("Observations in the whole selection, before paging"),
+        rows_count: z.number().describe("Observations returned in this page"),
+        offset: z.number().describe("Observations skipped before this page"),
+        has_more: z.boolean().describe("Whether more observations follow this page"),
+        next_offset: z.number().optional().describe("offset of the next page, when has_more"),
         rows: z
           .array(z.record(z.string(), z.unknown()))
           .describe(
