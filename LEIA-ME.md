@@ -47,11 +47,10 @@ assistente:
 - "Faça um perfil do mercado de trabalho do Vietnã." (`ilo_country_labour_profile`)
 
 **Pergunte com a sua palavra, não com a da OIT.** O ILOSTAT é escrito em inglês estatístico
-britânico e a busca casa o nome do dataflow — por isso a palavra do dia a dia (ou a grafia
-americana) devolvia *nada*. Medido nos 1.212 dataflows do catálogo oficial em 13/09/2026, e
-corrigido na 0.6.0: a busca traduz o termo e avisa que traduziu.
+britânico e a busca casa o nome do dataflow, onde a palavra do dia a dia (ou a grafia americana)
+muitas vezes não aparece. Por isso a busca traduz o termo e avisa que traduziu.
 
-| você pergunta | achava antes | a OIT escreve | acha |
+| você pergunta | casamento literal | a OIT escreve | acha |
 | --- | ---: | --- | ---: |
 | `labor`, `labor force` | 0 | labour, labour force | 176, 122 |
 | `wages`, `salary` | 0 | earnings | 107 |
@@ -225,15 +224,14 @@ suíte de testes — a documentação nunca aponta para um id que a busca não e
   mensagem de erro explica como.
 - **`ilo_get_data` devolve no máximo 75 observações por chamada (padrão 50), em ordem estável**
   (dimensão a dimensão, período por último): `total_rows` diz quantas a seleção tem, e
-  `offset`/`next_offset` percorrem o resto (desde a 1.8.0). Medido em 02/12/2026: seis países
-  sem filtro de sexo/idade davam 504 observações, ~450 mil caracteres numa resposta só; uma
+  `offset`/`next_offset` percorrem o resto. Seis países sem filtro de sexo/idade dão 504 observações, ~450 mil caracteres numa resposta só; uma
   página de 75 tem ~66 mil.
 - **Linha marcada `period_after_release`** é de um período que não tinha terminado na edição do
   dataflow (`data_vintage`), então não pode ser observação: nas estimativas modeladas da OIT é
-  estimativa do ano corrente ou projeção (desde a 1.8.0). A própria OIT só marca o ano observado
+  estimativa do ano corrente ou projeção. A própria OIT só marca o ano observado
   de referência (`OBS_STATUS` "Real value"); os anos seguintes vêm sem status algum.
 - **Resposta vazia nomeia o código que não existe** na codelist da dimensão (ex.: `SEX: "T"` →
-  "does not exist in CL_SEX (similar: SEX_T…)"), em vez de uma dica genérica (desde a 1.8.0).
+  "does not exist in CL_SEX (similar: SEX_T…)"), em vez de uma dica genérica.
 - **Uma chamada REST ao vivo por consulta de dados.** Dados nunca são cacheados — todo resultado
   de `ilo_get_data` é buscado no ILOSTAT no momento da requisição. Estruturas de dataflow (TTL
   24 h) e codelists (TTL 7 dias, compartilhadas entre dataflows) ficam em cache.
@@ -243,8 +241,7 @@ suíte de testes — a documentação nunca aponta para um id que a busca não e
   qualquer valor cacheado — nunca o momento do build ou da resposta. Respostas vindas de cache
   dizem isso (`served_from_cache: true`).
 - **O catálogo de indicadores é um snapshot local** (~1.220 dataflows), renovado pelo próprio
-  Worker toda segunda às 06:00 UTC a partir do catálogo oficial da OIT (desde a 1.8.0; até então
-  só à mão, e em 02/12/2026 tinha quatro meses e não via oito dataflows novos). O `retrieved_at`
+  Worker toda segunda às 06:00 UTC a partir do catálogo oficial da OIT. O `retrieved_at`
   dele é reportado na proveniência de `ilo_search_indicators`, então a idade do catálogo é
   sempre visível.
 - **Toda chamada à fonte leva um User-Agent identificável** (URL do serviço + contato), para que
@@ -260,7 +257,7 @@ suíte de testes — a documentação nunca aponta para um id que a busca não e
 - **`notices`** (`ilo_get_data`) — cada valor distinto de `OBS_STATUS` (canal de
   status/ressalva do SDMX, ex.: "Break in series"), `UNIT_MEASURE` e `UNIT_MULT` (ex.:
   "Thousands": unidade e escala são parte do número) encontrado nas linhas, com o número de
-  observações que o trazem — e, desde a 1.8.0, o texto livre da OIT `SOURCE` (a pesquisa de
+  observações que o trazem — e o texto livre da OIT `SOURCE` (a pesquisa de
   origem do valor) e as notas (`NOTE_SOURCE`, `NOTE_INDICATOR`, `NOTE_CLASSIF`), de modo que a
   troca de pesquisa no meio da série aparece como duas linhas de `SOURCE` (Brasil 2010–2024: PNAD,
   depois PNAD Contínua). Repetido no rodapé de texto; ausente quando não há o que dizer.
@@ -286,8 +283,7 @@ node verify.mjs io.github.SidneyBissoli/ilo-mcp-server
 
 ## Licença dos dados e atribuição
 
-- Dados e metadados do ILOSTAT: **CC BY 4.0** (desde 03/05/2023; licença verificada em
-  04/08/2026).
+- Dados e metadados do ILOSTAT: **CC BY 4.0** (desde 03/05/2023).
 - Atribuição à OIT em toda resposta (campo `citation`):
   `International Labour Organization, ILOSTAT, https://ilostat.ilo.org/data/, accessed <data>.`
 - O logo da OIT não é usado. Este serviço não é endossado pela OIT.
@@ -326,7 +322,7 @@ Notas para operadores:
   `fetch` do Node (undici) envia por padrão; por isso toda chamada à fonte define
   `Accept-Language: en` explicitamente (o runtime da Cloudflare não envia esse header, então o
   Worker nunca foi afetado). Ele também espera um User-Agent identificável.
-- **Atualização do catálogo** é automática desde a 1.8.0: um Cron Trigger semanal (segunda,
+- **Atualização do catálogo** é automática: um Cron Trigger semanal (segunda,
   06:00 UTC) roda o `scheduled` de `src/index.ts`, que baixa o catálogo oficial e troca o
   conteúdo do D1 numa transação só. Catálogo com menos de 100 dataflows, ou mais de 10% menor que
   o atual, é recusado e o antigo fica (a falha aparece no painel de Cron Triggers). Os comandos de
@@ -339,11 +335,11 @@ Notas para operadores:
 [`@sbissoli/mcp-evals`](https://www.npmjs.com/package/@sbissoli/mcp-evals): 24 fixtures em
 `evals/fixtures/queries.ts`, validadas offline em `npm test`. A rodada com modelo real
 (`npm run eval`) usa a API da Anthropic e exige `ANTHROPIC_API_KEY` (sem a chave, sai com
-instruções). Rodada de 07/08/2026: **top-1 100% (24/24)** — `evals/results/`.
+instruções). Última rodada: **top-1 100% (24/24)** — `evals/results/`.
 
 **End-to-end**: 10 perguntas complexas com resposta única verificável em
 `evals/e2e/evaluation.xml`, respostas validadas manualmente contra a produção
-(`evals/e2e/validacao-respostas.md`). Rodada de 07/08/2026 (Sonnet): **9/10 string exata;
+(`evals/e2e/validacao-respostas.md`). Última rodada (Sonnet): **9/10 string exata;
 10/10 substantivo** — `evals/results/2026-08-07-e2e.md`.
 
 ## Endpoints
@@ -359,7 +355,7 @@ instruções). Rodada de 07/08/2026: **top-1 100% (24/24)** — `evals/results/`
 
 ## Segurança
 
-Snyk Agent Scan (07/08/2026): **aprovado** — relatório em
+Snyk Agent Scan de uma versão anterior: **aprovado** — relatório em
 [`security/`](security/2026-08-07-snyk-agent-scan.md).
 
 ## Licença
