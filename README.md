@@ -51,11 +51,10 @@ In plain language, inside the MCP client — the assistant picks the tool and th
 - "Give me a labour-market profile of Viet Nam." (`ilo_country_labour_profile`)
 
 **Ask in your words, not the ILO's.** ILOSTAT is worded in British statistical English, and the
-catalogue is matched on the dataflow name — so the everyday or US word used to return *nothing at
-all*. Measured over the 1,212 dataflows of the official catalogue (2026-09-13), and fixed since
-0.6.0: the search translates the term and tells you it did.
+catalogue is matched on the dataflow name, where the everyday or US word often does not appear.
+The search therefore translates the term and tells you it did.
 
-| you ask | hits before | ILOSTAT writes | hits |
+| you ask | literal matches | ILOSTAT writes | hits |
 | --- | ---: | --- | ---: |
 | `labor`, `labor force` | 0 | labour, labour force | 176, 122 |
 | `wages`, `salary` | 0 | earnings | 107 |
@@ -196,7 +195,7 @@ Every response carries the portfolio **provenance block**
 ([`@sbissoli/mcp-provenance`](https://www.npmjs.com/package/@sbissoli/mcp-provenance), modes
 `concise`/`detailed` via the `provenance_mode` parameter) on three channels:
 `structuredContent`, namespaced `_meta` (`com.sidneybissoli.ilostat/*`) and a text footer.
-Since 1.1.0 the block includes `retrieval`, the origin diagnostic of the call — how many
+The block includes `retrieval`, the origin diagnostic of the call — how many
 requests went to ILOSTAT, how many attempts they took, which anomalies were overcome and whether
 the answer is `unstable` — measured by the portfolio's common fetch
 ([`@sbissoli/mcp-upstream`](https://www.npmjs.com/package/@sbissoli/mcp-upstream)); `null`
@@ -234,16 +233,14 @@ the test suite, so the documentation cannot point at an id the search would not 
   message explains how.
 - **`ilo_get_data` returns at most 75 observations per call (default 50), in a stable order**
   (dimension by dimension, period last): `total_rows` says how many the selection has, and
-  `offset`/`next_offset` page through the rest (since 1.8.0). Measured on 2026-12-02: six
-  countries with no sex/age filter came to 504 observations, ~450,000 characters in one answer;
+  `offset`/`next_offset` page through the rest. Six countries with no sex/age filter come to 504 observations, ~450,000 characters in one answer;
   a page of 75 is ~66,000.
 - **A row marked `period_after_release`** is for a period that had not ended when the dataflow
   was released (`data_vintage`), so it cannot be an observation: for ILO modelled estimates it is
-  a current-year estimate or a projection (since 1.8.0). The ILO itself marks only its observed
+  a current-year estimate or a projection. The ILO itself marks only its observed
   benchmark (`OBS_STATUS` "Real value"); the later years carry no status at all.
 - **An empty answer names a code that does not exist** in the dimension's codelist (e.g.
-  `SEX: "T"` → "does not exist in CL_SEX (similar: SEX_T…)"), instead of a generic hint
-  (since 1.8.0).
+  `SEX: "T"` → "does not exist in CL_SEX (similar: SEX_T…)"), instead of a generic hint.
 - **One live REST call per data query.** Data is never cached — every `ilo_get_data` result is
   fetched from ILOSTAT at request time. Dataflow structures (TTL 24 h) and codelists (TTL 7 days,
   shared across dataflows) are cached.
@@ -253,14 +250,12 @@ the test suite, so the documentation cannot point at an id the search would not 
   any cached value — never the build or response time. Cached responses say so
   (`served_from_cache: true`).
 - **The indicator catalogue is a local snapshot** (~1,220 dataflows), refreshed by the Worker
-  itself every Monday at 06:00 UTC from the ILO's official catalogue (since 1.8.0; until then only
-  by hand, and on 2026-12-02 it was four months old and missed eight new dataflows). Its own
+  itself every Monday at 06:00 UTC from the ILO's official catalogue. Its own
   `retrieved_at` is reported in the provenance of `ilo_search_indicators`, so its age is always
   visible.
 - **Every upstream call carries an identifiable User-Agent** (service URL + contact), so ILO
   administrators can reach the operator.
-- **Every upstream call has a timeout and a retry policy** (since 1.1.0, measured against the
-  live API): 65 s per attempt — above the ~61 s the ILO gateway itself takes to reject an
+- **Every upstream call has a timeout and a retry policy** (measured against the live API): 65 s per attempt — above the ~61 s the ILO gateway itself takes to reject an
   unrestricted query with 504, so a legitimate wide query is never cut short by this server —,
   up to 3 attempts on 5xx, 429 (honouring `Retry-After`) and network errors, 70 s in total per
   call. Timeouts, HTTP 504 (query too broad) and 404 (no observations) are never retried. What
@@ -276,7 +271,7 @@ the test suite, so the documentation cannot point at an id the search would not 
 - **`notices`** (`ilo_get_data`) — each distinct value of `OBS_STATUS` (the SDMX
   status/disclaimer channel, e.g. "Break in series"), `UNIT_MEASURE` and `UNIT_MULT` (e.g.
   "Thousands": the unit and scale are part of the number) found in the rows, with the number
-  of observations carrying it — and, since 1.8.0, the ILO's free-text `SOURCE` (the survey the
+  of observations carrying it — and the ILO's free-text `SOURCE` (the survey the
   value comes from) and notes (`NOTE_SOURCE`, `NOTE_INDICATOR`, `NOTE_CLASSIF`), so a change of
   survey in the middle of a series shows up as two `SOURCE` lines (Brazil 2010–2024: PNAD, then
   PNAD Contínua). Repeated in the text footer; absent when there is nothing to say. Technical
@@ -301,7 +296,7 @@ node verify.mjs io.github.SidneyBissoli/ilo-mcp-server
 
 ## Data license and attribution
 
-- ILOSTAT data and metadata: **CC BY 4.0** (since 2023-05-03; license verified 2026-08-04).
+- ILOSTAT data and metadata: **CC BY 4.0** (since 2023-05-03).
 - ILO attribution in every response (`citation` field):
   `International Labour Organization, ILOSTAT, https://ilostat.ilo.org/data/, accessed <date>.`
 - The ILO logo is not used. This service is not endorsed by the ILO.
@@ -340,7 +335,7 @@ Notes for operators:
   Node's `fetch` (undici) sends by default; every upstream call therefore sets
   `Accept-Language: en` explicitly (Cloudflare's runtime sends no such header, so the Worker was
   never affected). It also expects an identifiable User-Agent.
-- **Catalogue refresh** is automatic since 1.8.0: a weekly Cron Trigger (Mondays 06:00 UTC) runs
+- **Catalogue refresh** is automatic: a weekly Cron Trigger (Mondays 06:00 UTC) runs
   `scheduled` in `src/index.ts`, which downloads the official catalogue and swaps the D1 contents
   in one transaction. A catalogue under 100 dataflows, or more than 10% smaller than the current
   one, is refused and the old one stays (the failure shows in the Cron Triggers panel). The seed
@@ -352,11 +347,10 @@ Notes for operators:
 [`@sbissoli/mcp-evals`](https://www.npmjs.com/package/@sbissoli/mcp-evals): 24 fixtures in
 `evals/fixtures/queries.ts`, validated offline in `npm test`. The run with a real model
 (`npm run eval`) uses the Anthropic API and needs `ANTHROPIC_API_KEY` (without it, it exits with
-instructions). Run of 2026-08-07: **top-1 100% (24/24)** — `evals/results/`.
+instructions). Latest run: **top-1 100% (24/24)** — `evals/results/`.
 
 **End-to-end**: 10 complex questions with a single verifiable answer in `evals/e2e/evaluation.xml`,
-answers validated manually against production (`evals/e2e/validacao-respostas.md`). Run of
-2026-08-07 (Sonnet): **9/10 exact string; 10/10 substantive** — `evals/results/2026-08-07-e2e.md`.
+answers validated manually against production (`evals/e2e/validacao-respostas.md`). Latest run (Sonnet): **9/10 exact string; 10/10 substantive** — `evals/results/2026-08-07-e2e.md`.
 
 ## Endpoints
 
@@ -371,7 +365,7 @@ answers validated manually against production (`evals/e2e/validacao-respostas.md
 
 ## Security
 
-Snyk Agent Scan (2026-08-07): **passed** — report in
+Snyk Agent Scan of an earlier version: **passed** — report in
 [`security/`](security/2026-08-07-snyk-agent-scan.md).
 
 ## License
