@@ -24,6 +24,21 @@ do npm. Lacunas registradas:
 - **Datas corrigidas para UTC:** a 1.4.2 e a 1.4.0 estavam com a data local
   (07/10 e 05/10); o npm registra 08/10 e 06/10.
 
+## [2.0.1] — 2026-12-04
+
+Sem mudança na superfície MCP nem no que a resposta leva.
+
+### Mudado
+
+- **O coletor de rede de `search`/`fetch` passou a ser aberto pelo próprio
+  `@sbissoli/mcp-search`** (0.10.0 → 0.11.0), pela opção `withinCall` de
+  `registerDeepResearchTools`: ela envolve o handler e as linhas de `record`, e a medição de
+  obtenção (idas à OIT, tentativas, anomalias) é lida dentro do escopo da chamada. Sai o `Proxy`
+  local sobre `registerTool` que fazia isso desde a 2.0.0. O teste que prova a medição de
+  `search`/`fetch` na telemetria continua verde sem o `Proxy` e fica vermelho sem o `withinCall`.
+- **`@sbissoli/mcp-telemetry` 0.2.0 → 0.2.1**: `anomalies` aceita `undefined` explícito, e a
+  normalização `anomalies ?? []` feita só por causa do tipo saiu de `src/analytics.ts`.
+
 ## [2.0.0] — 2026-12-04
 
 Preparação do contrato de proveniência 2.0, **tempo 1: o fio não muda**. Decisão do dono

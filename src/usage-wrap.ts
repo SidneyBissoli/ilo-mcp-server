@@ -58,8 +58,8 @@ export function withUsage<A, R>(
  * O mesmo para `search`/`fetch`, que o `@sbissoli/mcp-search` registra e
  * instrumenta ele mesmo: o pacote chama `record` de dentro do callback da
  * tool, e `registerDeepResearchTools` (tools/deep-research.ts) abre o coletor
- * em volta desse callback inteiro. Este adaptador só acrescenta a medição à
- * forma que o pacote montou.
+ * em volta desse callback inteiro pela opção `withinCall` (mcp-search 0.11.0).
+ * Este adaptador só acrescenta a medição à forma que o pacote montou.
  */
 export function withObtencao(record: RecordUsage): RecordUsage {
   return (kind, name, forma) =>

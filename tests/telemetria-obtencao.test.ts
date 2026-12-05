@@ -6,7 +6,7 @@
  *
  * A ponte que este arquivo prova: o registrador grava a linha DEPOIS de a tool
  * sair; a medição tem de ser lida do coletor de rede antes disso
- * (`usage-wrap.ts` para as `ilo_*`, `comColetorPorChamada` em
+ * (`usage-wrap.ts` para as `ilo_*`, o `withinCall` de
  * `tools/deep-research.ts` para `search`/`fetch`). Pelo servidor INTEIRO,
  * fetch dublado como em `upstream.test.ts`.
  *

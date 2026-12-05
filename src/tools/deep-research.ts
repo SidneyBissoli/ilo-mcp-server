@@ -274,31 +274,8 @@ export function deepResearchHandlers(env: Env) {
 
 // ==================== REGISTRATION ====================
 
-/**
- * O servidor visto pelo pacote, com o coletor de rede aberto em volta do
- * callback INTEIRO de cada tool. O pacote chama `record` de dentro desse
- * callback, depois do handler; com o coletor aberto só no handler
- * (`deepResearchHandlers`), a medição de obtenção já teria sumido quando a
- * linha de telemetria fosse montada. Os handlers continuam abrindo o coletor
- * (`withUpstreamCall` reusa o que está aberto), para quem os chama direto.
- */
-function comColetorPorChamada(server: McpServer): McpServer {
-  return new Proxy(server, {
-    get(alvo, prop, receptor) {
-      if (prop !== "registerTool") return Reflect.get(alvo, prop, receptor);
-      return (nome: string, config: unknown, cb: (...a: unknown[]) => Promise<unknown>) =>
-        (alvo.registerTool as (n: string, c: unknown, f: (...a: unknown[]) => Promise<unknown>) => unknown).call(
-          alvo,
-          nome,
-          config,
-          (...a: unknown[]) => withUpstreamCall(() => cb(...a)),
-        );
-    },
-  });
-}
-
 export function registerDeepResearchTools(server: McpServer, env: Env, record: RecordUsage): void {
-  registerFromPackage(comColetorPorChamada(server), {
+  registerFromPackage(server, {
     ...deepResearchHandlers(env),
     locale: "en",
     corpus:
@@ -318,6 +295,12 @@ export function registerDeepResearchTools(server: McpServer, env: Env, record: R
     // -> `defeito`. O erro da origem já declara a sua (`.classe`), e o pacote
     // a lê antes deste e da frase.
     classifyThrown,
+    // O coletor de rede em volta do callback INTEIRO (mcp-search 0.11.0): o
+    // pacote roda o handler E as linhas de `record` dentro dele, e
+    // `withObtencao` lê a medição ainda aberta. Os handlers continuam abrindo o
+    // coletor (`withUpstreamCall` reusa o que está aberto), para quem os chama
+    // direto.
+    withinCall: (run) => withUpstreamCall(run),
     record: withObtencao(record),
   });
 }
