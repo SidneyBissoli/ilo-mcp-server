@@ -11,8 +11,18 @@
  *   cache (não medida neste worker — vazio) | blob4 = "self"/"" | blob5 = país
  *   | blob6 = organização do AS | blob7 = classe do erro | blob8 = NOMES dos
  *   parâmetros | blob9 = sessão (id emitido no initialize) |
- *   blob10 = cliente (clientInfo.name, só na linha do initialize) | double1 =
- *   flag de erro.
+ *   blob10 = cliente (clientInfo.name, só na linha do initialize) |
+ *   blob11 = anomalias de obtenção superadas ("http_5xx:2,timeout:1"; "" sem
+ *   anomalia ou sem ida à origem) | double1 = flag de erro | double2, double3
+ *   = 0 (posições de cache de outros servidores, não usadas aqui) | double4 =
+ *   idas distintas à OIT | double5 = tentativas somadas, repetições incluídas.
+ *
+ * blob11/double4/double5 desde a 2.0.0 (contrato de proveniência 2.0, tempo 1):
+ * a DIFICULDADE de obter o dado é do construtor, não do leitor, e mora aqui em
+ * posições FIXAS, as mesmas em todo o portfólio (`colunasDeObtencao` do
+ * `@sbissoli/mcp-telemetry`). A medição é a do coletor de rede DAQUELA chamada
+ * (`forma.obtencao`, lida em `usage-wrap.ts` ainda dentro do escopo). Chamada
+ * sem ida à origem e linhas de protocolo gravam "", 0, 0.
  *
  * Privacidade: nome da tool, desfecho, contexto de rede agregável e a FORMA da
  * chamada — nunca argumentos, resultados, IP ou conteúdo de consulta. A forma
@@ -34,6 +44,8 @@
  * entra no caminho crítico; qualquer falha é engolida.
  */
 
+import { colunasDeObtencao } from "@sbissoli/mcp-telemetry";
+import type { RetrievalInput } from "@sbissoli/mcp-provenance";
 import { resolveDesfecho, type Desfecho } from "./envelope.js";
 import type { RecordUsage } from "./usage-core.js";
 
@@ -103,15 +115,15 @@ export function withAnalytics(
 
   // Guarda o par NOME + FORMA: os nomes dos parâmetros chegam no `tool_call` e
   // a classe do erro só no `tool_error` que o segue, e a linha gravada é uma só.
-  let pending: { name: string; params: string } | null = null;
+  let pending: { name: string; params: string; obtencao: RetrievalInput | null } | null = null;
   const anota = (name: string) => {
     if (gravados) gravados.set(name, (gravados.get(name) ?? 0) + 1);
   };
   const flushOk = () => {
     if (pending !== null) {
-      const { name, params } = pending;
+      const { name, params, obtencao } = pending;
       pending = null;
-      writeToolCall(analytics, name, false, tag, "", params);
+      writeToolCall(analytics, name, false, tag, "", params, "", obtencao);
       anota(name);
     }
   };
@@ -119,12 +131,13 @@ export function withAnalytics(
   return (kind, name, forma) => {
     if (kind === "tool_call" && name) {
       flushOk(); // segurança: nunca deve haver pendente aqui (par é atômico)
-      pending = { name, params: forma?.params ?? "" };
+      pending = { name, params: forma?.params ?? "", obtencao: forma?.obtencao ?? null };
       queueMicrotask(flushOk); // nenhum tool_error síncrono seguiu → foi "ok"
     } else if (kind === "tool_error" && name && pending?.name === name) {
       const params = forma?.params || pending.params;
+      const obtencao = forma?.obtencao ?? pending.obtencao;
       pending = null;
-      writeToolCall(analytics, name, true, tag, forma?.classe ?? "", params);
+      writeToolCall(analytics, name, true, tag, forma?.classe ?? "", params, "", obtencao);
       anota(name);
     }
     record(kind, name, forma);
@@ -139,8 +152,14 @@ function writeToolCall(
   classe: string,
   params: string,
   cliente = "",
+  obtencao: RetrievalInput | null = null,
 ): void {
   try {
+    // A lib aceita `anomalies` ausente, mas não `undefined` explícito
+    // (exactOptionalPropertyTypes); o `RetrievalInput` da provenance o permite.
+    const o = colunasDeObtencao(
+      obtencao ? { requests: obtencao.requests, attempts: obtencao.attempts, anomalies: obtencao.anomalies ?? [] } : null,
+    );
     analytics.writeDataPoint({
       // Índice de baixa cardinalidade → GROUP BY barato no SQL do AE.
       indexes: [name],
@@ -155,8 +174,9 @@ function writeToolCall(
         params,
         tag.sessao,
         cliente,
+        o.anomalias,
       ],
-      doubles: [isError ? 1 : 0],
+      doubles: [isError ? 1 : 0, 0, 0, o.idas, o.tentativas],
     });
   } catch {
     // Falha de telemetria nunca quebra nem atrasa a resposta de uma tool.

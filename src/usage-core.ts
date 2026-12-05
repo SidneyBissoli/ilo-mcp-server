@@ -7,6 +7,8 @@
  * parâmetros de tool ou qualquer dado do usuário.
  */
 
+import type { RetrievalInput } from "@sbissoli/mcp-provenance";
+
 export type UsageKind =
   | "request" // requisição aceita no endpoint MCP (nome = pathname); outros paths não contam
   | "auth_failure"
@@ -29,6 +31,15 @@ export interface FormaDaChamada {
   params: string;
   /** Classe do erro (vocabulário fechado); vazia quando a chamada deu certo. */
   classe: string;
+  /**
+   * A medição de OBTENÇÃO desta chamada (idas à OIT, tentativas, anomalias),
+   * lida do coletor de rede AINDA DENTRO do escopo dele — o registrador roda
+   * depois de a tool sair, quando o coletor já não é o corrente. `null`/ausente
+   * = a chamada não foi à origem (cache, catálogo). Vai à telemetria (blob11,
+   * double4, double5 — `analytics.ts`), nunca ao fio. Contagens e classes de
+   * vocabulário fechado: nada do usuário.
+   */
+  obtencao?: RetrievalInput | null;
 }
 
 /**
