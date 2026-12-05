@@ -24,7 +24,7 @@ do npm. Lacunas registradas:
 - **Datas corrigidas para UTC:** a 1.4.2 e a 1.4.0 estavam com a data local
   (07/10 e 05/10); o npm registra 08/10 e 06/10.
 
-## [2.0.0] — não publicada
+## [2.0.0] — 2026-12-04
 
 Preparação do contrato de proveniência 2.0, **tempo 1: o fio não muda**. Decisão do dono
 (04/12/2026): a resposta ao usuário leva só proveniência; a dificuldade de obter o dado (idas à
