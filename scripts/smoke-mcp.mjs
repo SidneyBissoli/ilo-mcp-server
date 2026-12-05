@@ -389,7 +389,7 @@ if (busca === undefined) {
     {
       sondas: ["sdmx-estrutura", "sdmx-dados"],
       detalhe: ({ sc, rodape }) =>
-        `rows ${sc.rows_count} | sample ${JSON.stringify(sc.rows?.slice(0, 1))} | retrieval ${JSON.stringify(sc.provenance?.retrieval)} | footer "${rodape.slice(0, 80)}"`,
+        `rows ${sc.rows_count} | sample ${JSON.stringify(sc.rows?.slice(0, 1))} | contract ${sc.provenance?.contract_version} | footer "${rodape.slice(0, 80)}"`,
     },
   );
 

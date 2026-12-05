@@ -1,8 +1,8 @@
 {
   "$comentario": "Impressão digital da superfície (@sbissoli/mcp-surface). Não editar à mão: `npm run surface:lock` regrava, e só aceita superfície nova sob versão nova.",
   "declarada": {
-    "versao": "2.0.0",
-    "sha256": "4ddc8a2cda81b3035e58634640418a56e328670a2c1e522b128d1df293fa331c",
+    "versao": "2.1.0",
+    "sha256": "eaaa20af75138212d2212f96967553aa896b7d3f2679f64217f2f614acd824c4",
     "conteudo": {
       "initialize": {
         "capabilities": {
@@ -128,7 +128,7 @@
           "uri": "ilostat://reference/key-dataflows"
         },
         {
-          "description": "Meaning of every provenance field returned with the data (source_url, data_vintage, retrieved_at, retrieval, notices, license, citation) and how to cite the ILO correctly.",
+          "description": "Meaning of every provenance field returned with the data (source_url, data_vintage, retrieved_at, notices, license, citation) and how to cite the ILO correctly.",
           "mimeType": "text/markdown",
           "name": "ilostat-provenance",
           "title": "Provenance and citation contract",
@@ -717,7 +717,7 @@
                     "type": "object"
                   }
                 ],
-                "description": "Portfolio provenance block. concise (default): source, source_url, data_vintage, retrieved_at, retrieval, citation, license; detailed: the full canonical block (dataset, dimension_key, notices, served_from_cache, ...). retrieval is the origin diagnostic of this call — requests made to ILOSTAT, attempts including retries, anomalies overcome (timeout, network, rate_limited, http_5xx, http_4xx, malformed_body) and unstable (true when anything had to be retried: treat the figures as obtained with difficulty); null when nothing was fetched from ILOSTAT (catalogue or cached answer). Optional keys (field_sources, notices, derived, derivation_note, revision) appear only when there is something to say"
+                "description": "Portfolio provenance block. concise (default): source, source_url, data_vintage, retrieved_at, citation, license; detailed: the full canonical block (dataset, dimension_key, notices, served_from_cache, ...). Optional keys (field_sources, notices, derived, derivation_note, revision) appear only when there is something to say"
               },
               "text": {
                 "description": "Full readable content of the document (Markdown)",
@@ -1434,7 +1434,7 @@
                     "type": "object"
                   }
                 ],
-                "description": "Portfolio provenance block. concise (default): source, source_url, data_vintage, retrieved_at, retrieval, citation, license; detailed: the full canonical block (dataset, dimension_key, notices, served_from_cache, ...). retrieval is the origin diagnostic of this call — requests made to ILOSTAT, attempts including retries, anomalies overcome (timeout, network, rate_limited, http_5xx, http_4xx, malformed_body) and unstable (true when anything had to be retried: treat the figures as obtained with difficulty); null when nothing was fetched from ILOSTAT (catalogue or cached answer). Optional keys (field_sources, notices, derived, derivation_note, revision) appear only when there is something to say"
+                "description": "Portfolio provenance block. concise (default): source, source_url, data_vintage, retrieved_at, citation, license; detailed: the full canonical block (dataset, dimension_key, notices, served_from_cache, ...). Optional keys (field_sources, notices, derived, derivation_note, revision) appear only when there is something to say"
               },
               "rows": {
                 "description": "Raw ILOSTAT observations: one code per dimension, value (untransformed; read with UNIT_MULT) and, when present, attributes such as OBS_STATUS, UNIT_MEASURE and UNIT_MULT; period_after_release: true when the period had not ended at the dataflow release (not an observation)",
@@ -2089,7 +2089,7 @@
                     "type": "object"
                   }
                 ],
-                "description": "Portfolio provenance block. concise (default): source, source_url, data_vintage, retrieved_at, retrieval, citation, license; detailed: the full canonical block (dataset, dimension_key, notices, served_from_cache, ...). retrieval is the origin diagnostic of this call — requests made to ILOSTAT, attempts including retries, anomalies overcome (timeout, network, rate_limited, http_5xx, http_4xx, malformed_body) and unstable (true when anything had to be retried: treat the figures as obtained with difficulty); null when nothing was fetched from ILOSTAT (catalogue or cached answer). Optional keys (field_sources, notices, derived, derivation_note, revision) appear only when there is something to say"
+                "description": "Portfolio provenance block. concise (default): source, source_url, data_vintage, retrieved_at, citation, license; detailed: the full canonical block (dataset, dimension_key, notices, served_from_cache, ...). Optional keys (field_sources, notices, derived, derivation_note, revision) appear only when there is something to say"
               },
               "time_dimension": {
                 "description": "Id of the time dimension (filtered via start_period/end_period); null when absent",
@@ -2741,7 +2741,7 @@
                     "type": "object"
                   }
                 ],
-                "description": "Portfolio provenance block. concise (default): source, source_url, data_vintage, retrieved_at, retrieval, citation, license; detailed: the full canonical block (dataset, dimension_key, notices, served_from_cache, ...). retrieval is the origin diagnostic of this call — requests made to ILOSTAT, attempts including retries, anomalies overcome (timeout, network, rate_limited, http_5xx, http_4xx, malformed_body) and unstable (true when anything had to be retried: treat the figures as obtained with difficulty); null when nothing was fetched from ILOSTAT (catalogue or cached answer). Optional keys (field_sources, notices, derived, derivation_note, revision) appear only when there is something to say"
+                "description": "Portfolio provenance block. concise (default): source, source_url, data_vintage, retrieved_at, citation, license; detailed: the full canonical block (dataset, dimension_key, notices, served_from_cache, ...). Optional keys (field_sources, notices, derived, derivation_note, revision) appear only when there is something to say"
               },
               "showing": {
                 "description": "Codes returned in this page",
@@ -3420,7 +3420,7 @@
                     "type": "object"
                   }
                 ],
-                "description": "Portfolio provenance block. concise (default): source, source_url, data_vintage, retrieved_at, retrieval, citation, license; detailed: the full canonical block (dataset, dimension_key, notices, served_from_cache, ...). retrieval is the origin diagnostic of this call — requests made to ILOSTAT, attempts including retries, anomalies overcome (timeout, network, rate_limited, http_5xx, http_4xx, malformed_body) and unstable (true when anything had to be retried: treat the figures as obtained with difficulty); null when nothing was fetched from ILOSTAT (catalogue or cached answer). Optional keys (field_sources, notices, derived, derivation_note, revision) appear only when there is something to say"
+                "description": "Portfolio provenance block. concise (default): source, source_url, data_vintage, retrieved_at, citation, license; detailed: the full canonical block (dataset, dimension_key, notices, served_from_cache, ...). Optional keys (field_sources, notices, derived, derivation_note, revision) appear only when there is something to say"
               },
               "showing": {
                 "description": "Dataflows returned in this page",
@@ -4019,7 +4019,7 @@
                     "type": "object"
                   }
                 ],
-                "description": "Portfolio provenance block. concise (default): source, source_url, data_vintage, retrieved_at, retrieval, citation, license; detailed: the full canonical block (dataset, dimension_key, notices, served_from_cache, ...). retrieval is the origin diagnostic of this call — requests made to ILOSTAT, attempts including retries, anomalies overcome (timeout, network, rate_limited, http_5xx, http_4xx, malformed_body) and unstable (true when anything had to be retried: treat the figures as obtained with difficulty); null when nothing was fetched from ILOSTAT (catalogue or cached answer). Optional keys (field_sources, notices, derived, derivation_note, revision) appear only when there is something to say"
+                "description": "Portfolio provenance block. concise (default): source, source_url, data_vintage, retrieved_at, citation, license; detailed: the full canonical block (dataset, dimension_key, notices, served_from_cache, ...). Optional keys (field_sources, notices, derived, derivation_note, revision) appear only when there is something to say"
               },
               "results": {
                 "description": "Matching documents, in relevance order",

@@ -1,16 +1,19 @@
 /**
- * Contrato de proveniência 1.3 no fio (tempo 2, 15/10/2026).
+ * Contrato de proveniência no fio: o que a 1.3 trouxe (tempo 2 dela, 15/10/2026) e
+ * segue valendo na 2.0 (tempo 2 dela, 04/12/2026), que tirou `retrieval` da resposta.
  *
- * - O servidor emite 1.3 (`contractVersion` no contexto), e quem mostra a versão ao
+ * - O servidor emite 2.0 (`contractVersion` no contexto), e quem mostra a versão ao
  *   cliente (`/status`, resource de proveniência) ecoa o CONTEXTO — não um literal nem
  *   o padrão da lib (`CONTRACT_VERSION`, que segue 1.1).
+ * - Na 2.0 o bloco não leva `retrieval` (a medição de obtenção vai só à telemetria,
+ *   `tests/telemetria-obtencao.test.ts`).
  * - O `concise` leva `revision` em toda resposta (`current`; `final` ninguém usa) e
  *   `notices` só quando há aviso do dado: em `ilo_get_data`, as contagens de
  *   OBS_STATUS, UNIT_MEASURE e UNIT_MULT (unidade e escala são parte do número).
  *   Sem aviso, `notices` fica ausente — não vazio — e o rodapé não ganha linha.
  *   `derived` nunca sai: o servidor não calcula valores.
  * - Da 1.2 segue o `field_sources` em `ilo_get_data` (estrutura + dados).
- * - O `outputSchema` LISTADO aceita o que sai, e um bloco 1.3 com as quatro chaves.
+ * - O `outputSchema` LISTADO aceita o que sai, e um bloco com as quatro chaves da 1.3.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -128,38 +131,38 @@ const bloco = (r: Resposta) => r.structuredContent.provenance as unknown as Reco
 const texto = (r: Resposta) => r.content.map((c) => c.text ?? "").join("\n");
 
 describe("versão do contrato", () => {
-  it("o contexto emite 1.3, e não o padrão da lib", () => {
-    expect(PROVENANCE_OPTIONS.contractVersion).toBe("1.3");
-    expect(provenance.contractVersion).toBe("1.3");
+  it("o contexto emite 2.0, e não o padrão da lib", () => {
+    expect(PROVENANCE_OPTIONS.contractVersion).toBe("2.0");
+    expect(provenance.contractVersion).toBe("2.0");
     expect(CONTRACT_VERSION).toBe("1.1"); // o padrão da lib; o eco NÃO pode vir dele
   });
 
   it("/status e o resource de proveniência ecoam a versão do CONTEXTO", () => {
-    expect(buildStatus({}).provenance_contract).toBe("1.3");
+    expect(buildStatus({}).provenance_contract).toBe("2.0");
     const md = provenanceMarkdown();
-    expect(md).toContain("contract v1.3");
+    expect(md).toContain("contract v2.0");
     expect(md).not.toContain(`contract v${CONTRACT_VERSION},`);
-    // O guia descreve o que a 1.3 põe no fio.
+    // O guia descreve o que a 1.3 pôs no fio, e não descreve mais `retrieval` (2.0).
     expect(md).toContain("**revision** (since contract v1.3)");
     expect(md).toContain("UNIT_MULT 3 (Thousands): 2 observation(s)");
+    expect(md).not.toContain("retrieval");
   });
 
-  it("o bloco detailed diz 1.3", async () => {
+  it("o bloco detailed diz 2.0 e não leva retrieval", async () => {
     const { r } = await getDataWithCanonical("detailed");
-    expect(bloco(r).contract_version).toBe("1.3");
+    expect(bloco(r).contract_version).toBe("2.0");
+    expect(bloco(r)).not.toHaveProperty("retrieval");
   });
 });
 
-describe("1.3 no fio: revision sempre, notices só com aviso, derived nunca", () => {
+describe("no fio (1.3, segue na 2.0): revision sempre, notices só com aviso, derived nunca", () => {
   it("concise com aviso: as chaves do schema, field_sources (1.2), notices e revision — nessa ordem", async () => {
     const { r } = await getDataWithCanonical("concise");
     const b = bloco(r);
-    // Desde a mcp-provenance 0.5.0 (contrato 2.0) o schema declara `retrieval`
-    // sem exigi-lo; o servidor ainda emite 1.3 (tempo 1), e a chave continua
-    // no fio, na posição de sempre — logo depois de `retrieved_at`.
+    // Desde a mcp-provenance 0.5.0 o schema declara `retrieval` sem exigi-lo; na
+    // 2.0 a chave não sai — o concise é só o que o schema exige, mais os opcionais.
     const exigidas = [...CONCISE_BLOCK_JSON_SCHEMA.required];
     expect(exigidas).not.toContain("retrieval");
-    exigidas.splice(exigidas.indexOf("retrieved_at") + 1, 0, "retrieval");
     expect(Object.keys(b)).toEqual([
       ...exigidas,
       "field_sources",
@@ -225,7 +228,7 @@ describe("revision no canônico (decisão do dono: current; final não se usa)",
   });
 });
 
-describe("o outputSchema listado aceita o que sai na 1.3", () => {
+describe("o outputSchema listado aceita o que sai na 2.0", () => {
   const validador = new CfWorkerJsonSchemaValidator();
 
   async function listedSchema(tool: string): Promise<Record<string, unknown>> {

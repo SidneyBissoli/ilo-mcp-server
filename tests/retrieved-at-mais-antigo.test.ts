@@ -186,13 +186,16 @@ describe("ilo_get_data: estrutura do KV de ontem + dados agora", () => {
     const { env } = await kvComEstruturaDeOntem();
     calls.length = 0;
     let instanteDoColetor: string | null = null;
-    const r = (await withUpstreamCall(async () => {
+    let idas: number | undefined;
+    await withUpstreamCall(async () => {
       const out = await getDataHandler(env)(ARGS);
       instanteDoColetor = currentCall()!.retrievedAt().toISOString();
+      // Contrato 2.0: a medição não sai no bloco; lê-se do coletor, como a telemetria.
+      idas = currentCall()!.retrieval()?.requests;
       return out;
-    })) as unknown as { structuredContent: { provenance: Bloco & { retrieval: { requests: number } | null } } };
+    });
     expect(calls).toHaveLength(1); // só os dados foram à rede
-    expect(r.structuredContent.provenance.retrieval?.requests).toBe(1);
+    expect(idas).toBe(1);
     expect(instanteDoColetor).toBe(new Date(ONTEM).toISOString());
   });
 });

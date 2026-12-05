@@ -98,7 +98,7 @@ export const ILOSTAT_VALUES_REVISION: Revision = {
  * Bloco canônico para uma resposta do ILOSTAT. `retrieval` é o que o
  * coletor da chamada mediu (idas, tentativas, anomalias — `upstream.ts`);
  * `null` quando nada foi à origem (catálogo, acerto de KV) ou fora de um
- * coletor. `retrieved_at` é o instante da extração original, vindo do KV no
+ * coletor. Entra no bloco, mas o contrato 2.0 não o põe no fio (só na telemetria). `retrieved_at` é o instante da extração original, vindo do KV no
  * acerto.
  *
  * Resposta que junta partes (`parts`): o `retrieved_at` do bloco é o MAIS

@@ -16,7 +16,7 @@ import type { RecordUsage } from "./usage-core.js";
 /**
  * Por ser o ponto único, é também aqui que se abre o COLETOR DE REDE da
  * chamada (`withUpstreamCall`): toda ida à OIT feita dentro de `cb` conta, e
- * `ilostatProvenance` lê a contagem para o `retrieval` do bloco. `search` e
+ * a telemetria lê a contagem (o `retrieval`, que o contrato 2.0 não põe no fio). `search` e
  * `fetch` não passam por aqui (são do `@sbissoli/mcp-search`) e abrem o
  * coletor nos próprios handlers — ver `tools/deep-research.ts`.
  */

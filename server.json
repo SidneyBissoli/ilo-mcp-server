@@ -17,13 +17,13 @@
     "url": "https://github.com/SidneyBissoli/ilo-mcp-server",
     "source": "github"
   },
-  "version": "2.0.1",
+  "version": "2.1.0",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "ilo-mcp-server",
-      "version": "2.0.1",
+      "version": "2.1.0",
       "transport": {
         "type": "stdio"
       }
@@ -42,8 +42,8 @@
         "spec": "https://github.com/SidneyBissoli/mcp-br-commons/blob/main/packages/mcp-surface/SPEC.md",
         "endpoint": "https://ilo.sidneybissoli.com/mcp",
         "declared": {
-          "sha256": "4ddc8a2cda81b3035e58634640418a56e328670a2c1e522b128d1df293fa331c",
-          "lockedAt": "2.0.0"
+          "sha256": "eaaa20af75138212d2212f96967553aa896b7d3f2679f64217f2f614acd824c4",
+          "lockedAt": "2.1.0"
         },
         "anonymous": {
           "sha256": "ade1bd429bdfc63453a924614520010bb782ffd8d24fdd6483aa17d5b36b61a4",
