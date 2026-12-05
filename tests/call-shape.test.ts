@@ -220,8 +220,8 @@ describe("a costura do search/fetch com o pacote", () => {
       await client.close();
     }
     expect(vistos).toEqual([
-      ["tool_call", "fetch", { params: "id", classe: "" }],
-      ["tool_error", "fetch", { params: "id", classe: "nao_encontrado" }],
+      ["tool_call", "fetch", { params: "id", classe: "", obtencao: null }],
+      ["tool_error", "fetch", { params: "id", classe: "nao_encontrado", obtencao: null }],
     ]);
   });
 });

@@ -51,6 +51,7 @@ import type { DataflowStructure } from "../ilostat/structure.js";
 import { KEY_DATAFLOWS } from "../resources.js";
 import type { Env } from "../types.js";
 import type { RecordUsage } from "../usage-core.js";
+import { withObtencao } from "../usage-wrap.js";
 import { provenanceOutputShape } from "./shared.js";
 
 export { DEEP_RESEARCH_TOOLS };
@@ -273,8 +274,31 @@ export function deepResearchHandlers(env: Env) {
 
 // ==================== REGISTRATION ====================
 
+/**
+ * O servidor visto pelo pacote, com o coletor de rede aberto em volta do
+ * callback INTEIRO de cada tool. O pacote chama `record` de dentro desse
+ * callback, depois do handler; com o coletor aberto só no handler
+ * (`deepResearchHandlers`), a medição de obtenção já teria sumido quando a
+ * linha de telemetria fosse montada. Os handlers continuam abrindo o coletor
+ * (`withUpstreamCall` reusa o que está aberto), para quem os chama direto.
+ */
+function comColetorPorChamada(server: McpServer): McpServer {
+  return new Proxy(server, {
+    get(alvo, prop, receptor) {
+      if (prop !== "registerTool") return Reflect.get(alvo, prop, receptor);
+      return (nome: string, config: unknown, cb: (...a: unknown[]) => Promise<unknown>) =>
+        (alvo.registerTool as (n: string, c: unknown, f: (...a: unknown[]) => Promise<unknown>) => unknown).call(
+          alvo,
+          nome,
+          config,
+          (...a: unknown[]) => withUpstreamCall(() => cb(...a)),
+        );
+    },
+  });
+}
+
 export function registerDeepResearchTools(server: McpServer, env: Env, record: RecordUsage): void {
-  registerFromPackage(server, {
+  registerFromPackage(comColetorPorChamada(server), {
     ...deepResearchHandlers(env),
     locale: "en",
     corpus:
@@ -294,6 +318,6 @@ export function registerDeepResearchTools(server: McpServer, env: Env, record: R
     // -> `defeito`. O erro da origem já declara a sua (`.classe`), e o pacote
     // a lê antes deste e da frase.
     classifyThrown,
-    record,
+    record: withObtencao(record),
   });
 }

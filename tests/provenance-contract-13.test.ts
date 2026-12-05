@@ -154,8 +154,14 @@ describe("1.3 no fio: revision sempre, notices só com aviso, derived nunca", ()
   it("concise com aviso: as chaves do schema, field_sources (1.2), notices e revision — nessa ordem", async () => {
     const { r } = await getDataWithCanonical("concise");
     const b = bloco(r);
+    // Desde a mcp-provenance 0.5.0 (contrato 2.0) o schema declara `retrieval`
+    // sem exigi-lo; o servidor ainda emite 1.3 (tempo 1), e a chave continua
+    // no fio, na posição de sempre — logo depois de `retrieved_at`.
+    const exigidas = [...CONCISE_BLOCK_JSON_SCHEMA.required];
+    expect(exigidas).not.toContain("retrieval");
+    exigidas.splice(exigidas.indexOf("retrieved_at") + 1, 0, "retrieval");
     expect(Object.keys(b)).toEqual([
-      ...CONCISE_BLOCK_JSON_SCHEMA.required,
+      ...exigidas,
       "field_sources",
       "notices",
       "revision",

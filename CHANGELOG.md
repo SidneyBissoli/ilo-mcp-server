@@ -24,6 +24,33 @@ do npm. Lacunas registradas:
 - **Datas corrigidas para UTC:** a 1.4.2 e a 1.4.0 estavam com a data local
   (07/10 e 05/10); o npm registra 08/10 e 06/10.
 
+## [2.0.0] — não publicada
+
+Preparação do contrato de proveniência 2.0, **tempo 1: o fio não muda**. Decisão do dono
+(04/12/2026): a resposta ao usuário leva só proveniência; a dificuldade de obter o dado (idas à
+origem, tentativas, anomalias superadas — o bloco `retrieval`) é do construtor e vai à
+telemetria.
+
+### Mudado (quebra de contrato no schema)
+
+- **Major porque o schema do bloco deixou de garantir `retrieval`.** Subiu para as libs do
+  contrato 2.0: `@sbissoli/mcp-provenance` 0.5.0, `@sbissoli/mcp-upstream` 0.5.3 e
+  `@sbissoli/mcp-telemetry` 0.2.0. No `tools/list`, o `outputSchema` publicado pelo pacote passa a
+  declarar `retrieval` sem exigi-lo (e `contract_version` aceita `"2.0"`): quem lia o schema como
+  garantia da chave perde a garantia — por isso major, e a trava da superfície foi regravada. O
+  fio, porém, não muda: o servidor continua emitindo o contrato 1.3, com `retrieval` no bloco,
+  byte a byte como na 1.8.1.
+
+### Adicionado
+
+- **A telemetria passou a gravar a medição de obtenção** em cada linha de chamada de tool do
+  Analytics Engine, nas posições fixas do portfólio: `blob11` = anomalias superadas
+  (`"http_5xx:1"`), `double4` = idas distintas à OIT, `double5` = tentativas somadas
+  (`double2`/`double3` gravam 0). A medição é a do coletor de rede daquela chamada, lida ainda
+  dentro do escopo dele (`src/usage-wrap.ts`; para `search`/`fetch`, o coletor passa a envolver
+  o callback inteiro que o `@sbissoli/mcp-search` registra). Chamada sem ida à origem (cache,
+  catálogo do D1) e linhas de protocolo gravam `""`, 0, 0.
+
 ## [1.8.1] — 2026-12-03
 
 Sai das quatro camadas de testes (02–03/12/2026). Ao escolher os argumentos dos casos, uma chamada
