@@ -155,11 +155,7 @@ function writeToolCall(
   obtencao: RetrievalInput | null = null,
 ): void {
   try {
-    // A lib aceita `anomalies` ausente, mas não `undefined` explícito
-    // (exactOptionalPropertyTypes); o `RetrievalInput` da provenance o permite.
-    const o = colunasDeObtencao(
-      obtencao ? { requests: obtencao.requests, attempts: obtencao.attempts, anomalies: obtencao.anomalies ?? [] } : null,
-    );
+    const o = colunasDeObtencao(obtencao);
     analytics.writeDataPoint({
       // Índice de baixa cardinalidade → GROUP BY barato no SQL do AE.
       indexes: [name],
