@@ -1,6 +1,6 @@
 /**
  * Smoke do endpoint MCP em produção (Streamable HTTP, JSON-RPC):
- * initialize → tools/list (contagem DERIVADA do baseline stdio mais recente —
+ * initialize → tools/list (os nomes DERIVADOS da trava `surface.lock.json` —
  * nunca um literal) → as 4 tools ilo_* com consultas reais → erros pedagógicos
  * → search → fetch (contrato Deep Research) → id desconhecido.
  *
@@ -43,7 +43,7 @@
  * não vermelho. 4xx sem página (JSON, vazio) continua "de pé".
  */
 
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { criarSmoke } from "@sbissoli/mcp-live-source";
 
 const args = process.argv.slice(2);
@@ -286,32 +286,32 @@ await ouPara(
   ),
 );
 
-/** `toolCount` do baseline stdio mais recente (maior versão no nome do arquivo). */
-function expectedToolCount() {
-  const versao = (f) => f.match(/^surface-stdio-(\d+)\.(\d+)\.(\d+)\.json$/)?.slice(1).map(Number);
-  const baselines = readdirSync("baselines")
-    .filter((f) => versao(f))
-    .sort((a, b) => {
-      const [va, vb] = [versao(a), versao(b)];
-      return va[0] - vb[0] || va[1] - vb[1] || va[2] - vb[2];
-    });
-  exigir(baselines.length > 0, "nenhum baselines/surface-stdio-<v>.json para derivar a contagem de tools");
-  const ultimo = baselines[baselines.length - 1];
-  const { toolCount } = JSON.parse(readFileSync(`baselines/${ultimo}`, "utf8"));
-  exigir(Number.isInteger(toolCount), `${ultimo} sem toolCount inteiro`);
-  return { toolCount, baseline: ultimo };
+/**
+ * Tools que a trava (`surface.lock.json`, `declarada.conteudo.tools`) diz que o
+ * servidor serve: o registro único da superfície, mantido em dia pelo
+ * `tests/surface-lock.test.ts`. Nada de contagem pinada.
+ */
+function toolsDaTrava() {
+  const trava = JSON.parse(readFileSync(new URL("../surface.lock.json", import.meta.url), "utf8"));
+  const tools = trava?.declarada?.conteudo?.tools;
+  exigir(Array.isArray(tools) && tools.length > 0, "surface.lock.json sem declarada.conteudo.tools");
+  return { nomes: tools.map((t) => t.name).sort(), versao: trava.declarada.versao };
 }
 
 await ouPara(
   await smoke.verificar(
     "tools/list",
     async () => {
-      const { toolCount, baseline } = expectedToolCount();
+      const { nomes, versao } = toolsDaTrava();
       const r = await rpc("tools/list", {});
-      exigir(r.tools.length === toolCount, `tools/list devolveu ${r.tools.length} tools; o baseline ${baseline} diz ${toolCount}`);
-      return { r, baseline };
+      const servidas = r.tools.map((t) => t.name).sort();
+      exigir(
+        JSON.stringify(servidas) === JSON.stringify(nomes),
+        `tools/list devolveu ${servidas.length} tools (${servidas.join(", ")}); a trava ${versao} diz ${nomes.length} (${nomes.join(", ")})`,
+      );
+      return { r, versao };
     },
-    { detalhe: ({ r, baseline }) => `${r.tools.length} tools (baseline ${baseline}): ${r.tools.map((t) => t.name).join(", ")}` },
+    { detalhe: ({ r, versao }) => `${r.tools.length} tools (trava ${versao}): ${r.tools.map((t) => t.name).join(", ")}` },
   ),
 );
 

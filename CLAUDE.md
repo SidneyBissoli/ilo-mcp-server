@@ -38,7 +38,7 @@ npm run eval           # eval com MODELO REAL — CUSTA DINHEIRO (ver abaixo)
 
 node scripts/smoke-mcp.mjs [base-url]       # smoke do endpoint em produção
 node scripts/smoke-mcp.mjs --sonda          # só pergunta à API SDMX da OIT se ela está servindo (sai 0/2) — ler um deploy vermelho com isto
-node scripts/dump-surface.mjs --stdio       # dump da superfície (baselines/)
+node scripts/dump-surface.mjs --stdio       # dump da superfície em stdout (fumaça do build)
 ```
 
 O smoke roda sobre o `criarSmoke` do `@sbissoli/mcp-live-source` (dev): tool que
@@ -121,6 +121,9 @@ em Node. Os que vale conhecer:
   cobra API, ao contrário de `npm run eval`.
 
 ## Trava da superfície e impressão digital no registro
+
+A superfície se registra só na trava (`surface.lock.json`, `npm run surface:lock`),
+conferida contra o ar no deploy.
 
 **Mudou a superfície sem subir a versão = build vermelho e deploy recusado.**
 `surface.lock.json` tem duas seções, cada uma com a versão em que foi travada e o sha256
