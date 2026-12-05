@@ -214,8 +214,8 @@ export function renderDataflow(structure: DataflowStructure): string {
 /**
  * Os dois handlers abrem o coletor de rede eles mesmos (`withUpstreamCall`):
  * são registrados pelo `@sbissoli/mcp-search`, fora do `withUsage` que o abre
- * para as tools `ilo_*`. Sem isso o `retrieval` da proveniência deles sairia
- * `null` — "não medido" — com a ida à OIT (estrutura em miss, catálogo em
+ * para as tools `ilo_*`. Sem isso a medição de obtenção deles na telemetria
+ * sairia vazia — "não medido" — com a ida à OIT (estrutura em miss, catálogo em
  * memória no primeiro uso) acontecendo de fato.
  */
 export function deepResearchHandlers(env: Env) {

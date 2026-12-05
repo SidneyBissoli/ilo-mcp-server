@@ -1,9 +1,12 @@
 /**
  * A ida à origem pelo fetch comum (`src/ilostat/upstream.ts`): a política de
  * repetição, a tradução do erro do pacote para o erro que o servidor lê, e —
- * pelo servidor INTEIRO (cliente em memória) — a contagem que sai em
- * `retrieval` no bloco de proveniência: medida quando houve ida à OIT, `null`
- * quando a resposta veio do catálogo ou do cache.
+ * pelo servidor INTEIRO (cliente em memória) — a contagem medida da chamada:
+ * idas, tentativas e anomalias quando houve ida à OIT, nada quando a resposta
+ * veio do catálogo ou do cache. Desde o contrato de proveniência 2.0 essa
+ * medição NÃO sai na resposta (o fio não leva `retrieval`): é lida da linha de
+ * telemetria (blob11/double4/double5), e cada chamada confere que o fio está
+ * sem ela.
  *
  * Fetch dublado com `Response` real (o pacote lê `headers` e `text()`); a
  * espera do backoff é calada por `upstreamIo.sleep` e CONTADA — é o relógio
@@ -14,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import { Client } from "@modelcontextprotocol/client";
 import { InMemoryTransport } from "@modelcontextprotocol/server";
 import { UpstreamError, type RetryContext } from "@sbissoli/mcp-upstream";
+import { withAnalytics, type RequestTag } from "../src/analytics.js";
 import { classifyError } from "../src/call-shape.js";
 import { MemoryCache } from "../src/cli.js";
 import { InMemoryCatalog } from "../src/ilostat/catalog-memory.js";
@@ -128,8 +132,19 @@ function envMemoria(loader?: () => Promise<unknown>): Env {
   return { SDMX_CACHE: new MemoryCache(), CATALOG_MEMORY: new InMemoryCatalog(loader) };
 }
 
+interface DataPoint {
+  blobs?: string[];
+  doubles?: number[];
+}
+
+const TAG: RequestTag = { self: false, country: "BR", asOrg: "Claro NXT", sessao: "s-1" };
+
+/** As linhas de telemetria gravadas pelo registrador da produção, uma por chamada de tool. */
+let points: DataPoint[] = [];
+
 async function conectar(env: Env): Promise<Client> {
-  const server = buildServer(env);
+  const dataset = { writeDataPoint: (p?: unknown) => void points.push(p as DataPoint) } as AnalyticsEngineDataset;
+  const server = buildServer(env, withAnalytics(() => {}, dataset, TAG));
   const [clientT, serverT] = InMemoryTransport.createLinkedPair();
   await server.connect(serverT);
   const client = new Client({ name: "upstream-test", version: "0.0.0" });
@@ -139,9 +154,27 @@ async function conectar(env: Env): Promise<Client> {
 
 type Retrieval = { requests: number; attempts: number; anomalies: Array<{ kind: string; count: number }>; unstable: boolean };
 
-function retrievalOf(r: { structuredContent?: unknown }): Retrieval | null {
-  const sc = r.structuredContent as { provenance: { retrieval: Retrieval | null } };
-  return sc.provenance.retrieval;
+/**
+ * A medição da chamada `r` — a ÚLTIMA feita —, lida da telemetria (blob11 =
+ * anomalias, double4 = idas, double5 = tentativas) na forma do `retrieval` do
+ * contrato: `null` quando nada foi à origem. Confere antes que o fio está sem
+ * `retrieval` (contrato 2.0).
+ */
+async function retrievalOf(r: { structuredContent?: unknown }): Promise<Retrieval | null> {
+  const prov = (r.structuredContent as { provenance: Record<string, unknown> }).provenance;
+  if ("contract_version" in prov) expect(prov.contract_version).toBe("2.0");
+  expect(prov).not.toHaveProperty("retrieval");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const p = points.at(-1);
+  const [blob, requests, attempts] = [p?.blobs?.[10], p?.doubles?.[3], p?.doubles?.[4]];
+  if (!requests) return null;
+  const anomalies = blob
+    ? blob.split(",").map((a) => {
+        const [kind, count] = a.split(":");
+        return { kind: kind!, count: Number(count) };
+      })
+    : [];
+  return { requests, attempts: attempts!, anomalies, unstable: attempts! > requests || anomalies.length > 0 };
 }
 
 const texto = (r: { content?: unknown }) =>
@@ -150,6 +183,7 @@ const texto = (r: { content?: unknown }) =>
 let sleep: MockInstance<typeof upstreamIo.sleep>;
 
 beforeEach(() => {
+  points = [];
   resetIndex();
   sleep = vi.spyOn(upstreamIo, "sleep").mockResolvedValue(undefined);
 });
@@ -262,7 +296,7 @@ describe("translateUpstreamError — do erro do pacote ao erro que o servidor l�
 });
 
 // ---------------------------------------------------------------------------
-// O fio inteiro: contagem em `retrieval`, pelo servidor
+// O servidor inteiro: a contagem medida, na telemetria (o fio não a leva)
 // ---------------------------------------------------------------------------
 
 describe("retrieval medido pelo servidor inteiro", () => {
@@ -279,7 +313,7 @@ describe("retrieval medido pelo servidor inteiro", () => {
         arguments: { dataflow: FLOW, provenance_mode: "detailed" },
       });
       expect(r.isError).toBeFalsy();
-      expect(retrievalOf(r)).toEqual({
+      expect(await retrievalOf(r)).toEqual({
         requests: 1,
         attempts: 2,
         anomalies: [{ kind: "http_4xx", count: 1 }],
@@ -305,8 +339,8 @@ describe("retrieval medido pelo servidor inteiro", () => {
       expect(r.isError).toBeFalsy();
       const sc = r.structuredContent as Record<string, unknown>;
       expect(sc.rows_count).toBe(2);
-      expect((sc.provenance as Record<string, unknown>).contract_version).toBe("1.3");
-      expect(retrievalOf(r)).toEqual({
+      expect((sc.provenance as Record<string, unknown>).contract_version).toBe("2.0");
+      expect(await retrievalOf(r)).toEqual({
         requests: 2,
         attempts: 3,
         anomalies: [{ kind: "http_5xx", count: 1 }],
@@ -345,17 +379,17 @@ describe("retrieval medido pelo servidor inteiro", () => {
     try {
       // Primeiro a estrutura, para o cache: a ida de dados fica sozinha na contagem.
       const meta = await client.callTool({ name: "ilo_get_indicator_metadata", arguments: { dataflow: FLOW } });
-      expect(retrievalOf(meta)).toEqual({ requests: 1, attempts: 1, anomalies: [], unstable: false });
+      expect(await retrievalOf(meta)).toEqual({ requests: 1, attempts: 1, anomalies: [], unstable: false });
 
       const r = await client.callTool({ name: "ilo_get_data", arguments: { dataflow: FLOW, filters: { REF_AREA: "BRA" } } });
       expect(r.isError).toBeFalsy();
       expect((r.structuredContent as Record<string, unknown>).rows_count).toBe(0);
-      expect(retrievalOf(r)).toEqual({ requests: 1, attempts: 1, anomalies: [], unstable: false });
+      expect(await retrievalOf(r)).toEqual({ requests: 1, attempts: 1, anomalies: [], unstable: false });
 
       // Acerto de cache: nada foi à origem → null, não `{ attempts: 1 }` inventado.
       const meta2 = await client.callTool({ name: "ilo_get_indicator_metadata", arguments: { dataflow: FLOW } });
       expect((meta2.structuredContent as { provenance: { served_from_cache?: boolean } }).provenance).toBeDefined();
-      expect(retrievalOf(meta2)).toBeNull();
+      expect(await retrievalOf(meta2)).toBeNull();
     } finally {
       await client.close();
     }
@@ -402,7 +436,7 @@ describe("retrieval medido pelo servidor inteiro", () => {
         arguments: { query: "unemployment", provenance_mode: "detailed" },
       });
       expect(r.isError).toBeFalsy();
-      expect(retrievalOf(r)).toBeNull();
+      expect(await retrievalOf(r)).toBeNull();
     } finally {
       await client.close();
     }
@@ -417,17 +451,17 @@ describe("retrieval medido pelo servidor inteiro", () => {
     try {
       const s1 = await client.callTool({ name: "search", arguments: { query: "unemployment" } });
       expect(s1.isError).toBeFalsy();
-      expect(retrievalOf(s1)).toEqual({ requests: 1, attempts: 1, anomalies: [], unstable: false });
+      expect(await retrievalOf(s1)).toEqual({ requests: 1, attempts: 1, anomalies: [], unstable: false });
 
       const s2 = await client.callTool({ name: "search", arguments: { query: "unemployment" } });
-      expect(retrievalOf(s2)).toBeNull();
+      expect(await retrievalOf(s2)).toBeNull();
 
       const f1 = await client.callTool({ name: "fetch", arguments: { id: `ind:${FLOW}` } });
       expect(f1.isError).toBeFalsy();
-      expect(retrievalOf(f1)).toEqual({ requests: 1, attempts: 1, anomalies: [], unstable: false });
+      expect(await retrievalOf(f1)).toEqual({ requests: 1, attempts: 1, anomalies: [], unstable: false });
 
       const f2 = await client.callTool({ name: "fetch", arguments: { id: `ind:${FLOW}` } });
-      expect(retrievalOf(f2)).toBeNull();
+      expect(await retrievalOf(f2)).toBeNull();
     } finally {
       await client.close();
     }

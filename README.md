@@ -195,11 +195,6 @@ Every response carries the portfolio **provenance block**
 ([`@sbissoli/mcp-provenance`](https://www.npmjs.com/package/@sbissoli/mcp-provenance), modes
 `concise`/`detailed` via the `provenance_mode` parameter) on three channels:
 `structuredContent`, namespaced `_meta` (`com.sidneybissoli.ilostat/*`) and a text footer.
-The block includes `retrieval`, the origin diagnostic of the call — how many
-requests went to ILOSTAT, how many attempts they took, which anomalies were overcome and whether
-the answer is `unstable` — measured by the portfolio's common fetch
-([`@sbissoli/mcp-upstream`](https://www.npmjs.com/package/@sbissoli/mcp-upstream)); `null`
-when the answer did not touch ILOSTAT (catalogue or cached structure).
 
 ## Resources and prompts
 
@@ -258,8 +253,7 @@ the test suite, so the documentation cannot point at an id the search would not 
 - **Every upstream call has a timeout and a retry policy** (measured against the live API): 65 s per attempt — above the ~61 s the ILO gateway itself takes to reject an
   unrestricted query with 504, so a legitimate wide query is never cut short by this server —,
   up to 3 attempts on 5xx, 429 (honouring `Retry-After`) and network errors, 70 s in total per
-  call. Timeouts, HTTP 504 (query too broad) and 404 (no observations) are never retried. What
-  happened is reported in the provenance `retrieval` field.
+  call. Timeouts, HTTP 504 (query too broad) and 404 (no observations) are never retried.
 - **Language: English; timezone: UTC** (ILO data is published in English).
 
 ### Provenance fields

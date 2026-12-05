@@ -13,7 +13,7 @@ export const SERVER_CONFIG = {
   /** Nome curto do servidor (handshake MCP, /status, landing). */
   name: "ilo-mcp-server",
   /** Versão do servidor — manter em sincronia com package.json. */
-  version: "2.0.1",
+  version: "2.1.0",
   /** Título de exibição (clientes MCP mostram ao usuário). */
   title: "ILO Labour Statistics (ILOSTAT)",
   /**
@@ -82,8 +82,13 @@ export const SERVER_CONFIG = {
 /**
  * Contexto de proveniência do servidor: namespace reverse-DNS próprio, inglês, UTC.
  *
- * `contractVersion` "1.3" desde o tempo 2 dela (15/10/2026; o schema já a aceitava
- * desde 08/10): o `concise` passa a levar `revision` sempre (`current`, a OIT
+ * `contractVersion` "2.0" desde 04/12/2026 (tempo 2 dela; a lib 0.5.0 e o schema com
+ * `retrieval` opcional subiram no tempo 1, a 2.0.0): a resposta leva só proveniência —
+ * `retrieval` sai do `concise`, do `detailed` e do rodapé. O servidor continua medindo a
+ * obtenção e passando-a ao bloco; a medição vai à telemetria (`src/analytics.ts`,
+ * blob11/double4/double5), não ao leitor.
+ *
+ * Da 1.3 (15/10/2026) segue: o `concise` leva `revision` sempre (`current`, a OIT
  * revisa e só serve a release vigente), `notices` quando há aviso do dado — em
  * `ilo_get_data`, as contagens de OBS_STATUS, UNIT_MEASURE e UNIT_MULT (unidade e
  * escala são parte do número) — e nunca `derived`. Sem aviso, `notices` fica
@@ -95,7 +100,7 @@ export const PROVENANCE_OPTIONS: ProvenanceContextOptions = {
   metaNamespace: "com.sidneybissoli.ilostat",
   locale: "en",
   timezone: "utc",
-  contractVersion: "1.3",
+  contractVersion: "2.0",
 };
 
 /**

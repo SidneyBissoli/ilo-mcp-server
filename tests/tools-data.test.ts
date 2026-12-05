@@ -111,10 +111,10 @@ describe("getDataHandler", () => {
     expect(calls.some((u) => u.includes("format="))).toBe(false);
 
     const p = sc.provenance as Record<string, unknown>;
-    expect(p.contract_version).toBe("1.3");
-    // Handler chamado direto, fora do coletor que `withUsage` abre: "não medido".
-    // A contagem real está em tests/upstream.test.ts, pelo servidor inteiro.
-    expect(p.retrieval).toBeNull();
+    expect(p.contract_version).toBe("2.0");
+    // Contrato 2.0: a medição de obtenção não sai na resposta. A contagem real
+    // está em tests/upstream.test.ts, lida da telemetria, pelo servidor inteiro.
+    expect(p).not.toHaveProperty("retrieval");
     expect(p.data_vintage).toBe("2026-07-31");
     expect((p.source as Record<string, unknown>).name).toBe("ILOSTAT");
     expect(p.dimension_key).toEqual({
@@ -131,7 +131,7 @@ describe("getDataHandler", () => {
     expect((p.license as Record<string, unknown>).id).toBe("CC-BY-4.0");
   });
 
-  it("modo concise (default): as 7 chaves em ordem fixa, field_sources (1.2, estrutura + dados) e, da 1.3, notices (há OBS_STATUS) e revision", async () => {
+  it("modo concise (default): as 6 chaves em ordem fixa (sem retrieval, contrato 2.0), field_sources (1.2, estrutura + dados) e, da 1.3, notices (há OBS_STATUS) e revision", async () => {
     stubFetch();
     const r = (await getDataHandler(ENV)({
       dataflow: "DF_UNE_DEAP_SEX_AGE_RT",
@@ -142,7 +142,6 @@ describe("getDataHandler", () => {
       "source_url",
       "data_vintage",
       "retrieved_at",
-      "retrieval",
       "citation",
       "license",
       "field_sources",

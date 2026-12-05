@@ -10,7 +10,9 @@
  * `tools/deep-research.ts` para `search`/`fetch`). Pelo servidor INTEIRO,
  * fetch dublado como em `upstream.test.ts`.
  *
- * E, no tempo 1, o fio não muda: o `retrieval` continua no `structuredContent`.
+ * E, desde o tempo 2 (contrato 2.0, 04/12/2026), o fio NÃO leva a medição: sem
+ * `retrieval` no `structuredContent`, no `_meta` e sem a linha de obtenção no
+ * rodapé — a mesma medição chega só à telemetria.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
@@ -140,8 +142,15 @@ function envMemoria(loader?: () => Promise<unknown>): Env {
 /** As três colunas novas da linha: [blob11, double4, double5]. */
 const obtencao = (p: DataPoint | undefined) => [p?.blobs?.[10], p?.doubles?.[3], p?.doubles?.[4]];
 
-const retrievalOf = (r: { structuredContent?: unknown }) =>
-  (r.structuredContent as { provenance: { retrieval: unknown } }).provenance.retrieval;
+/** O fio sem a medição: nem no bloco, nem no `_meta`, nem no rodapé de texto. */
+function semRetrievalNoFio(r: { structuredContent?: unknown; content?: unknown; _meta?: unknown }) {
+  const prov = (r.structuredContent as { provenance: Record<string, unknown> }).provenance;
+  expect(prov).not.toHaveProperty("retrieval");
+  if ("contract_version" in prov) expect(prov.contract_version).toBe("2.0");
+  expect(JSON.stringify(r._meta ?? {})).not.toContain("retrieval");
+  const texto = (r.content as Array<{ text?: string }>).map((c) => c.text ?? "").join("\n");
+  expect(texto).not.toMatch(/retrieval/i);
+}
 
 const microtasks = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -158,7 +167,7 @@ afterEach(() => {
 });
 
 describe("medição de obtenção na linha da chamada de tool", () => {
-  it("ilo_get_data com 503 superado: blob11 'http_5xx:1', double4 2 idas, double5 3 tentativas — e o retrieval segue no fio", async () => {
+  it("ilo_get_data com 503 superado: blob11 'http_5xx:1', double4 2 idas, double5 3 tentativas — e o retrieval NÃO sai no fio", async () => {
     stubFetch({
       "/dataflow/": () => json(structureMessage()),
       "/data/": (_u, n) => (n === 1 ? new Response("upstream down", { status: 503 }) : json(dataMessage())),
@@ -178,13 +187,14 @@ describe("medição de obtenção na linha da chamada de tool", () => {
       expect(p.doubles).toEqual([0, 0, 0, 2, 3]);
       expect(obtencao(p)).toEqual(["http_5xx:1", 2, 3]);
 
-      // Tempo 1: o fio não mudou — o bloco concise ainda leva `retrieval`, a mesma medição.
-      expect(retrievalOf(r)).toEqual({
-        requests: 2,
-        attempts: 3,
-        anomalies: [{ kind: "http_5xx", count: 1 }],
-        unstable: true,
+      // Tempo 2 (contrato 2.0): a medição instável acima não chega ao leitor —
+      // nem no bloco concise, nem no `_meta`, nem como "Unstable retrieval" no rodapé.
+      semRetrievalNoFio(r);
+      const detailed = await client.callTool({
+        name: "ilo_get_data",
+        arguments: { dataflow: FLOW, filters: { REF_AREA: "BRA" }, provenance_mode: "detailed" },
       });
+      semRetrievalNoFio(detailed);
     } finally {
       await client.close();
     }
@@ -210,7 +220,7 @@ describe("medição de obtenção na linha da chamada de tool", () => {
     }
   });
 
-  it("chamada sem ida à origem (cache): '', 0, 0 — e retrieval null no fio", async () => {
+  it("chamada sem ida à origem (cache): '', 0, 0 — e nada de retrieval no fio", async () => {
     stubFetch({ "/dataflow/": () => json(structureMessage()) });
     const { client, points } = await conectar(envMemoria());
     try {
@@ -221,7 +231,7 @@ describe("medição de obtenção na linha da chamada de tool", () => {
       expect(obtencao(points[0])).toEqual(["", 1, 1]);
       expect(obtencao(points[1])).toEqual(["", 0, 0]);
       expect(points[1]!.doubles).toEqual([0, 0, 0, 0, 0]);
-      expect(retrievalOf(r)).toBeNull();
+      semRetrievalNoFio(r);
     } finally {
       await client.close();
     }
@@ -255,8 +265,8 @@ describe("medição de obtenção na linha da chamada de tool", () => {
       expect(obtencao(points[0])).toEqual(["", 1, 1]);
       expect(obtencao(points[1])).toEqual(["", 0, 0]);
       expect(obtencao(points[2])).toEqual(["", 1, 1]);
-      // O fio continua com o retrieval da mesma ida.
-      expect(retrievalOf(f1)).toEqual({ requests: 1, attempts: 1, anomalies: [], unstable: false });
+      // O fio não leva a medição da ida.
+      for (const r of [s1, s2, f1]) semRetrievalNoFio(r);
     } finally {
       await client.close();
     }

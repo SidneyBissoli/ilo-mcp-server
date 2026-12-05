@@ -6,7 +6,8 @@
  *  - anotações obrigatórias em toda tool (title, readOnlyHint, destructiveHint;
  *    nome ≤ 64 chars; descrição diz o que a tool NÃO faz);
  *  - todo retorno carrega o envelope de proveniência (@sbissoli/mcp-provenance),
- *    com o `retrieval` medido pelo fetch comum (@sbissoli/mcp-upstream — src/ilostat/upstream.ts);
+ *    contrato 2.0: a medição de obtenção do fetch comum (@sbissoli/mcp-upstream —
+ *    src/ilostat/upstream.ts) vai à telemetria, não à resposta;
  *  - instrumentação de uso fora do caminho crítico (withUsage → Durable Object).
  *
  * As tools vivem em src/tools/ (um módulo por grupo — os grupos são também as

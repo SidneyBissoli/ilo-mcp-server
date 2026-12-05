@@ -24,6 +24,23 @@ do npm. Lacunas registradas:
 - **Datas corrigidas para UTC:** a 1.4.2 e a 1.4.0 estavam com a data local
   (07/10 e 05/10); o npm registra 08/10 e 06/10.
 
+## [2.1.0] — 2026-12-04
+
+Contrato de proveniência 2.0, **tempo 2: liga a 2.0**. A medição de obtenção sai da resposta e
+fica só na telemetria.
+
+### Mudado
+
+- **O servidor emite `contract_version` `"2.0"`** (`src/config.ts`, `PROVENANCE_OPTIONS`). O
+  bloco `retrieval` (idas à OIT, tentativas, anomalias superadas, `unstable`) sai do `concise`,
+  do `detailed`, do `_meta` e da linha "Unstable retrieval" do rodapé. A chave já era declarada
+  opcional no `outputSchema` desde a 2.0.0, por isso minor. A medição continua sendo feita e
+  chega à telemetria como antes (`blob11`/`double4`/`double5`).
+- **Textos da superfície sem `retrieval`**: a descrição do bloco de proveniência no
+  `outputSchema` das tools, a descrição e o conteúdo do resource `ilostat://reference/provenance`
+  e o README deixam de apresentá-lo como parte da resposta. Trava da superfície,
+  `server.json` e `lhm.plugin.json` regravados.
+
 ## [2.0.1] — 2026-12-04
 
 Sem mudança na superfície MCP nem no que a resposta leva.

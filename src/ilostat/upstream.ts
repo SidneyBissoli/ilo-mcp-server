@@ -1,6 +1,7 @@
 /**
- * A ida à origem: timeout, retry, orçamento — e a CONTAGEM que alimenta o bloco
- * `retrieval` do contrato de proveniência (desde a v1.1).
+ * A ida à origem: timeout, retry, orçamento — e a CONTAGEM de obtenção (o
+ * `retrieval` do contrato de proveniência, desde a v1.1). Desde o contrato 2.0
+ * (04/12/2026) ela não sai na resposta: vai à telemetria (blob11/double4/double5).
  *
  * Até a 1.0.0 nenhum dos três `fetch` deste servidor (estrutura/codelist, dados,
  * catálogo em memória do stdio) tinha timeout, retry ou AbortSignal: um gateway

@@ -21,7 +21,7 @@ export const PROVENANCE_MODE_SCHEMA = z
  * A forma do bloco é a que o pacote PUBLICA (`ConciseBlockSchema` /
  * `DetailedBlockSchema`, em zod — o SDK converte), não uma transcrição: até a
  * 1.0.0 era `z.unknown()`, e a superfície anunciava `"provenance": {}` — um
- * agente não tinha como saber que `retrieved_at` ou `retrieval` existiam sem
+ * agente não tinha como saber que `retrieved_at` ou `field_sources` existiam sem
  * chamar. A união cobre os dois modos de `provenance_mode`, que é decisão
  * por chamada. Chave nova no contrato chega aqui com o pacote que a emite
  * (foi um bloco transcrito à mão que derrubou toda chamada do bcb e do ibge
@@ -34,12 +34,8 @@ export function provenanceOutputShape() {
       .union([ConciseBlockSchema, DetailedBlockSchema])
       .describe(
         "Portfolio provenance block. concise (default): source, source_url, data_vintage, " +
-          "retrieved_at, retrieval, citation, license; detailed: the full canonical block (dataset, " +
-          "dimension_key, notices, served_from_cache, ...). retrieval is the origin diagnostic of " +
-          "this call — requests made to ILOSTAT, attempts including retries, anomalies overcome " +
-          "(timeout, network, rate_limited, http_5xx, http_4xx, malformed_body) and unstable " +
-          "(true when anything had to be retried: treat the figures as obtained with difficulty); " +
-          "null when nothing was fetched from ILOSTAT (catalogue or cached answer). Optional keys " +
+          "retrieved_at, citation, license; detailed: the full canonical block (dataset, " +
+          "dimension_key, notices, served_from_cache, ...). Optional keys " +
           "(field_sources, notices, derived, derivation_note, revision) appear only when there is " +
           "something to say",
       ),
