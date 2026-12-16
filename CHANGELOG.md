@@ -28,6 +28,7 @@ do npm. Lacunas registradas:
 
 ### Changed
 
+- **`PRIVACY.md` completa**: passa a dizer o que a telemetria por chamada grava (tool, desfecho e classe do erro, nomes dos parâmetros, país e organização da rede, idas à OIT), sem IP nem conteúdo de consulta. O que se grava não mudou.
 - **Primeira consulta de cada indicador mais rápida.** A estrutura do dataflow passa a ser pedida com `references=datastructure` (~11 KB) em vez de `references=all` (~490 KB, com todas as codelists embutidas, depois conferidas e gravadas uma a uma no KV antes da resposta). Em produção, a primeira consulta levava de 4 a 14 s (medido em 15/12/2026); a estrutura extraída é idêntica pelos dois caminhos em 5 dataflows de famílias diferentes. A codelist é buscada quando pedida (`ilo_list_dimension_values`) ou para explicar um resultado estranho de `ilo_get_data` (área recusada, código sem linha, resposta vazia); consulta válida não faz nenhum pedido a mais. O `source_url` da estrutura na proveniência acompanha a URL nova.
 - **Codelist vazia não prova nada**: se a OIT devolver uma codelist sem códigos, `ilo_get_data` não diz mais que um código válido não existe.
 - **Sentinela dos `overrides` do npm**, pela peça comum (`@sbissoli/mcp-tool-tests` 0.6.0, `suiteDosOverrides`): o teste `overrides-sentinela.test.ts` reprova, dizendo qual remover, quando o terceiro consertou e um override ficou redundante, ou ninguém mais puxa a dependência. Todo remendo de terceiro passa a ter quem avise que pode sair (pedido do dono, 05/12/2026).
