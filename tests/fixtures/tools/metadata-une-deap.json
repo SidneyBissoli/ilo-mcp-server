@@ -1,0 +1,305 @@
+{
+  "caso": "metadata-une-deap",
+  "tool": "ilo_get_indicator_metadata",
+  "args": {
+    "dataflow": "DF_UNE_DEAP_SEX_AGE_RT"
+  },
+  "gravadoEm": "2026-12-16T00:53:47.785Z",
+  "interacoes": [
+    {
+      "metodo": "GET",
+      "url": "https://sdmx.ilo.org/rest/dataflow/ILO/DF_UNE_DEAP_SEX_AGE_RT/latest?references=datastructure",
+      "status": 200,
+      "contentType": "application/vnd.sdmx.structure+json; charset=utf-8; version=1.0",
+      "json": {
+        "data": {
+          "dataflows": [
+            {
+              "id": "DF_UNE_DEAP_SEX_AGE_RT",
+              "version": "1.0",
+              "agencyID": "ILO",
+              "isExternalReference": false,
+              "isFinal": true,
+              "name": "Unemployment rate by sex and age",
+              "names": {
+                "en": "Unemployment rate by sex and age"
+              },
+              "description": "<strong>With the aim of promoting international comparability, statistics presented on ILOSTAT are based on standard international definitions wherever feasible and may differ from official national figures. </strong>This series is based on the 13th ICLS definitions. For time series comparability, it includes countries that have implemented the 19th ICLS standards, for which data are also available in the Work Statistics -- 19th ICLS (WORK) database. The unemployment rate conveys the number of persons who are unemployed as a percent of the labour force (i.e., the employed plus the unemployed). The unemployed comprise all persons of working age who were: a) without work during the reference period, i.e. were not in paid employment or self-employment; b) currently available for work, i.e. were available for paid employment or self-employment during the reference period; and c) seeking work, i.e. had taken specific steps in a specified recent period to seek paid employment or self-employment. For more information, refer to the <a href = \"https://ilostat.ilo.org/databases/lfs/description/\">Labour Force Statistics (LFS and STLFS) database description</a>.",
+              "descriptions": {
+                "en": "<strong>With the aim of promoting international comparability, statistics presented on ILOSTAT are based on standard international definitions wherever feasible and may differ from official national figures. </strong>This series is based on the 13th ICLS definitions. For time series comparability, it includes countries that have implemented the 19th ICLS standards, for which data are also available in the Work Statistics -- 19th ICLS (WORK) database. The unemployment rate conveys the number of persons who are unemployed as a percent of the labour force (i.e., the employed plus the unemployed). The unemployed comprise all persons of working age who were: a) without work during the reference period, i.e. were not in paid employment or self-employment; b) currently available for work, i.e. were available for paid employment or self-employment during the reference period; and c) seeking work, i.e. had taken specific steps in a specified recent period to seek paid employment or self-employment. For more information, refer to the <a href = \"https://ilostat.ilo.org/databases/lfs/description/\">Labour Force Statistics (LFS and STLFS) database description</a>."
+              },
+              "annotations": [
+                {
+                  "title": "13/12/2026 07:55:52",
+                  "type": "LAST_UPDATE"
+                },
+                {
+                  "title": "AGE",
+                  "type": "LAYOUT_COLUMN"
+                },
+                {
+                  "title": "REF_AREA,SEX,TIME_PERIOD",
+                  "type": "LAYOUT_ROW"
+                },
+                {
+                  "title": "FREQ=A,endPeriod=2029-12-31,AGE=AGE_YTHADULT_YGE15+AGE_YTHADULT_Y15-64+AGE_YTHADULT_Y15-24+AGE_YTHADULT_YGE25,SEX=SEX_T,LASTNOBSERVATIONS=1",
+                  "type": "DEFAULT"
+                },
+                {
+                  "title": "366500",
+                  "type": "ORDER"
+                },
+                {
+                  "title": "633500",
+                  "type": "SEARCH_WEIGHT"
+                }
+              ],
+              "structure": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=ILO:UNE_DEAP_SEX_AGE_RT(1.0)"
+            }
+          ],
+          "dataStructures": [
+            {
+              "id": "UNE_DEAP_SEX_AGE_RT",
+              "version": "1.0",
+              "agencyID": "ILO",
+              "isExternalReference": false,
+              "isFinal": true,
+              "name": "Unemployment rate by sex and age",
+              "names": {
+                "en": "Unemployment rate by sex and age"
+              },
+              "description": "<strong>With the aim of promoting international comparability, statistics presented on ILOSTAT are based on standard international definitions wherever feasible and may differ from official national figures. </strong>This series is based on the 13th ICLS definitions. For time series comparability, it includes countries that have implemented the 19th ICLS standards, for which data are also available in the Work Statistics -- 19th ICLS (WORK) database. The unemployment rate conveys the number of persons who are unemployed as a percent of the labour force (i.e., the employed plus the unemployed). The unemployed comprise all persons of working age who were: a) without work during the reference period, i.e. were not in paid employment or self-employment; b) currently available for work, i.e. were available for paid employment or self-employment during the reference period; and c) seeking work, i.e. had taken specific steps in a specified recent period to seek paid employment or self-employment. For more information, refer to the <a href = \"https://ilostat.ilo.org/databases/lfs/description/\">Labour Force Statistics (LFS and STLFS) database description</a>.",
+              "descriptions": {
+                "en": "<strong>With the aim of promoting international comparability, statistics presented on ILOSTAT are based on standard international definitions wherever feasible and may differ from official national figures. </strong>This series is based on the 13th ICLS definitions. For time series comparability, it includes countries that have implemented the 19th ICLS standards, for which data are also available in the Work Statistics -- 19th ICLS (WORK) database. The unemployment rate conveys the number of persons who are unemployed as a percent of the labour force (i.e., the employed plus the unemployed). The unemployed comprise all persons of working age who were: a) without work during the reference period, i.e. were not in paid employment or self-employment; b) currently available for work, i.e. were available for paid employment or self-employment during the reference period; and c) seeking work, i.e. had taken specific steps in a specified recent period to seek paid employment or self-employment. For more information, refer to the <a href = \"https://ilostat.ilo.org/databases/lfs/description/\">Labour Force Statistics (LFS and STLFS) database description</a>."
+              },
+              "dataStructureComponents": {
+                "attributeList": {
+                  "id": "AttributeDescriptor",
+                  "attributes": [
+                    {
+                      "id": "OBS_STATUS",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_ILOSTAT(1.0).OBS_STATUS",
+                      "localRepresentation": {
+                        "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ILO:CL_OBS_STATUS(1.0)"
+                      },
+                      "assignmentStatus": "Conditional",
+                      "attributeRelationship": {
+                        "primaryMeasure": "OBS_VALUE"
+                      }
+                    },
+                    {
+                      "id": "UNIT_MEASURE_TYPE",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_ILOSTAT(1.0).UNIT_MEASURE_TYPE",
+                      "localRepresentation": {
+                        "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ILO:CL_UNIT_MEASURE_TYPE(1.0)"
+                      },
+                      "assignmentStatus": "Conditional",
+                      "attributeRelationship": {
+                        "dimensions": [
+                          "MEASURE"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "UNIT_MEASURE",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_ILOSTAT(1.0).UNIT_MEASURE",
+                      "localRepresentation": {
+                        "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ILO:CL_UNIT_MEASURE(1.0)"
+                      },
+                      "assignmentStatus": "Conditional",
+                      "attributeRelationship": {
+                        "dimensions": [
+                          "MEASURE"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "UNIT_MULT",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_ILOSTAT(1.0).UNIT_MULT",
+                      "localRepresentation": {
+                        "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ILO:CL_UNIT_MULT(1.0)"
+                      },
+                      "assignmentStatus": "Conditional",
+                      "attributeRelationship": {
+                        "dimensions": [
+                          "MEASURE"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "SOURCE",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_NOTE_TYPE(1.0).SOURCE",
+                      "assignmentStatus": "Conditional",
+                      "attributeRelationship": {
+                        "dimensions": [
+                          "REF_AREA",
+                          "MEASURE",
+                          "TIME_PERIOD"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "NOTE_SOURCE",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_NOTE_TYPE(1.0).NOTE_SOURCE",
+                      "assignmentStatus": "Conditional",
+                      "attributeRelationship": {
+                        "dimensions": [
+                          "REF_AREA",
+                          "MEASURE",
+                          "TIME_PERIOD"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "NOTE_INDICATOR",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_NOTE_TYPE(1.0).NOTE_INDICATOR",
+                      "assignmentStatus": "Conditional",
+                      "attributeRelationship": {
+                        "dimensions": [
+                          "REF_AREA",
+                          "MEASURE",
+                          "TIME_PERIOD"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "NOTE_CLASSIF",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_NOTE_TYPE(1.0).NOTE_CLASSIF",
+                      "assignmentStatus": "Conditional",
+                      "attributeRelationship": {
+                        "primaryMeasure": "OBS_VALUE"
+                      }
+                    },
+                    {
+                      "id": "DECIMALS",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_ILOSTAT(1.0).DECIMALS",
+                      "localRepresentation": {
+                        "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ILO:CL_DECIMALS(1.0)"
+                      },
+                      "assignmentStatus": "Conditional",
+                      "attributeRelationship": {
+                        "primaryMeasure": "OBS_VALUE"
+                      }
+                    },
+                    {
+                      "id": "UPPER_BOUND",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_ILOSTAT(1.0).UPPER_BOUND",
+                      "assignmentStatus": "Conditional",
+                      "attributeRelationship": {
+                        "primaryMeasure": "OBS_VALUE"
+                      }
+                    },
+                    {
+                      "id": "LOWER_BOUND",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_ILOSTAT(1.0).LOWER_BOUND",
+                      "assignmentStatus": "Conditional",
+                      "attributeRelationship": {
+                        "primaryMeasure": "OBS_VALUE"
+                      }
+                    }
+                  ]
+                },
+                "dimensionList": {
+                  "id": "DimensionDescriptor",
+                  "dimensions": [
+                    {
+                      "id": "REF_AREA",
+                      "position": 0,
+                      "type": "Dimension",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_ILOSTAT(1.0).REF_AREA",
+                      "localRepresentation": {
+                        "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ILO:CL_AREA(1.0)"
+                      }
+                    },
+                    {
+                      "id": "FREQ",
+                      "position": 1,
+                      "type": "Dimension",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_ILOSTAT(1.0).FREQ",
+                      "localRepresentation": {
+                        "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ILO:CL_FREQ(1.0)"
+                      }
+                    },
+                    {
+                      "id": "MEASURE",
+                      "position": 2,
+                      "type": "Dimension",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_ILOSTAT(1.0).MEASURE",
+                      "localRepresentation": {
+                        "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ILO:CL_MEASURE(1.0)"
+                      }
+                    },
+                    {
+                      "id": "SEX",
+                      "position": 3,
+                      "type": "Dimension",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_CLASSIF_TYPE(1.0).SEX",
+                      "localRepresentation": {
+                        "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ILO:CL_SEX(1.0)"
+                      }
+                    },
+                    {
+                      "id": "AGE",
+                      "position": 4,
+                      "type": "Dimension",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_CLASSIF_TYPE(1.0).AGE",
+                      "localRepresentation": {
+                        "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ILO:CL_AGE(1.0)"
+                      }
+                    }
+                  ],
+                  "timeDimensions": [
+                    {
+                      "id": "TIME_PERIOD",
+                      "position": 5,
+                      "type": "TimeDimension",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_ILOSTAT(1.0).TIME_PERIOD",
+                      "localRepresentation": {
+                        "textFormat": {
+                          "textType": "ObservationalTimePeriod",
+                          "isSequence": false,
+                          "isMultiLingual": false
+                        }
+                      }
+                    }
+                  ]
+                },
+                "measureList": {
+                  "id": "MeasureDescriptor",
+                  "primaryMeasure": {
+                    "id": "OBS_VALUE",
+                    "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_ILOSTAT(1.0).OBS_VALUE",
+                    "localRepresentation": {
+                      "textFormat": {
+                        "textType": "Double",
+                        "isSequence": false,
+                        "isMultiLingual": false
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "meta": {
+          "schema": "https://raw.githubusercontent.com/sdmx-twg/sdmx-json/develop/structure-message/tools/schemas/1.0/sdmx-json-structure-schema.json",
+          "contentLanguages": [
+            "en"
+          ],
+          "id": "IDREF39",
+          "prepared": "2026-12-16T00:53:48Z",
+          "test": false,
+          "sender": {
+            "id": "Unknown"
+          },
+          "receiver": [
+            {
+              "id": "Unknown"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

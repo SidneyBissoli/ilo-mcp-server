@@ -14,7 +14,7 @@
 import { currentCall } from "@sbissoli/mcp-upstream/als";
 import { ILOSTAT_LIMITS } from "../config.js";
 import type { Env } from "../types.js";
-import { IlostatUserError } from "./key.js";
+import { AreaRejectedError, IlostatUserError } from "./key.js";
 import { parseSdmxData, type ParsedSdmxData } from "./parser.js";
 import {
   IlostatUpstreamError,
@@ -98,9 +98,15 @@ export interface StructureWithOrigin {
 const structureKvKey = (dataflowId: string) => `structure:${ILOSTAT_AGENCY}:${dataflowId}`;
 const codelistKvKey = (ref: CodelistRef) => `codelist:${ref.agency}:${ref.id}:${ref.version}`;
 
-/** URL canônica da estrutura de um dataflow (vai no bloco de proveniência). */
+/**
+ * URL canônica da estrutura de um dataflow (vai no bloco de proveniência).
+ * `references=datastructure` traz o dataflow e o DSD, que é tudo o que
+ * `parseStructureMessage` lê: ~11 KB, contra ~490 KB de `references=all`, que
+ * embute todas as codelists. Medido em 15/12/2026 em 5 dataflows de famílias
+ * diferentes: estrutura idêntica pelos dois caminhos.
+ */
 export function structureUrl(dataflowId: string): string {
-  return `${SDMX_BASE}/dataflow/${ILOSTAT_AGENCY}/${encodeURIComponent(dataflowId)}/latest?references=all`;
+  return `${SDMX_BASE}/dataflow/${ILOSTAT_AGENCY}/${encodeURIComponent(dataflowId)}/latest?references=datastructure`;
 }
 
 /** URL canônica de uma codelist (vai no bloco de proveniência). */
@@ -109,8 +115,10 @@ export function codelistUrl(ref: CodelistRef): string {
 }
 
 /**
- * Estrutura compacta do dataflow (KV, TTL 24 h). No miss, um único fetch
- * `?references=all` alimenta também o cache por-codelist.
+ * Estrutura compacta do dataflow (KV, TTL 24 h). As codelists NÃO vêm junto:
+ * cada uma é buscada quando alguém precisa dela (`getCodelist`). Até 15/12/2026
+ * o miss baixava todas e conferia/gravava uma a uma no KV antes de responder —
+ * 4 a 14 s na primeira consulta de cada dataflow, medido em produção.
  */
 export async function getDataflowStructure(env: Env, dataflowId: string): Promise<StructureWithOrigin> {
   const url = structureUrl(dataflowId);
@@ -136,19 +144,9 @@ export async function getDataflowStructure(env: Env, dataflowId: string): Promis
     throw e;
   }
   const retrievedAt = nowIso();
-  const { structure, codelists } = parseStructureMessage(msg);
+  const { structure } = parseStructureMessage(msg);
 
   await kvPut(env, structureKvKey(dataflowId), { retrievedAt, value: structure }, ILOSTAT_LIMITS.structureTtlSeconds);
-  // Alimenta o cache compartilhado por codelist — sem sobrescrever fetches anteriores
-  // (o retrieved_at existente é mais antigo e continua válido; rewrite só desperdiça writes).
-  for (const cl of codelists) {
-    const ref: CodelistRef = { agency: cl.agency, id: cl.id, version: cl.version };
-    const existing = await kvGet<Codelist>(env, codelistKvKey(ref));
-    if (!existing) {
-      await kvPut(env, codelistKvKey(ref), { retrievedAt, value: cl }, ILOSTAT_LIMITS.codelistTtlSeconds);
-    }
-  }
-
   return { structure, retrievedAt, servedFromCache: false };
 }
 
@@ -159,13 +157,27 @@ export interface CodelistWithOrigin {
 }
 
 /**
- * Codelist SÓ do cache, sem ir à origem — para quem só quer conferir códigos de
- * passagem (a dica da resposta vazia de `ilo_get_data`): a leitura da estrutura
- * já grava todas as codelists do dataflow; se não estiver lá, quem chama segue sem.
+ * Codelist SÓ do cache, sem ir à origem — para CONFERIR códigos antes da ida em
+ * `ilo_get_data`: consulta válida não paga pela conferência. Não registra a
+ * leitura: a codelist pode ter 7 dias e não é fonte da resposta — registrá-la
+ * envelheceria o `retrieved_at` dos dados.
  */
 export async function cachedCodelist(env: Env, ref: CodelistRef): Promise<Codelist | null> {
   const v = (await kvGet<Codelist>(env, codelistKvKey(ref)))?.value;
   return v ? cleanCodelist(v) : null;
+}
+
+/**
+ * Codelist para EXPLICAR um resultado que já saiu estranho (área recusada, código
+ * sem linha, resposta vazia): do cache ou, na falta, da origem. A explicação é
+ * acessória: se a busca falhar, devolve null e quem chama segue com a dica genérica.
+ */
+export async function codelistToExplain(env: Env, ref: CodelistRef): Promise<Codelist | null> {
+  try {
+    return (await cachedCodelist(env, ref)) ?? (await getCodelist(env, ref)).codelist;
+  } catch {
+    return null;
+  }
 }
 
 /** Codelist por referência (KV, TTL 7 dias; compartilhada entre dataflows). */
@@ -240,9 +252,9 @@ export async function fetchData(
       );
     }
     if (oracleSemArea(upstreamStatus(e), upstreamBody(e))) {
-      // `ilo_get_data` já recusa área inexistente antes da ida (`rejectUnknownAreas`, codelist do
-      // cache); isto cobre a codelist fora do cache.
-      throw new IlostatUserError(
+      // `ilo_get_data` já recusa área inexistente antes da ida quando a codelist está no cache
+      // (`rejectUnknownAreas`); fora dele, a recusa da OIT chega aqui e quem chama a explica.
+      throw new AreaRejectedError(
         "The ILO database rejected the area selection (HTTP 500, ORA-00936). At ILOSTAT this is what an " +
           'area code that does not exist produces (e.g. "Brazil" or "bra" instead of "BRA") — not an outage, ' +
           "retrying will not help. Resolve REF_AREA codes with ilo_list_dimension_values (dimension REF_AREA, " +

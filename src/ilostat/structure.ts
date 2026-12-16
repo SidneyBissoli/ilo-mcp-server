@@ -1,6 +1,6 @@
 /**
  * Extração da estrutura de um dataflow (SDMX-JSON structure message,
- * `?references=all`) para a forma compacta que o servidor cacheia em KV e usa
+ * `?references=datastructure`) para a forma compacta que o servidor cacheia em KV e usa
  * para montar chaves de consulta, metadados e o bloco de proveniência.
  *
  * Fatos confirmados no spike (Sessão 04):

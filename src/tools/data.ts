@@ -9,11 +9,11 @@
 
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { buildDataKey, IlostatUserError } from "../ilostat/key.js";
+import { AreaRejectedError, buildDataKey, IlostatUserError } from "../ilostat/key.js";
 import type { ObservationRow } from "../ilostat/parser.js";
 import { periodAfterRelease } from "../ilostat/periods.js";
 import { ILOSTAT_VALUES_REVISION, ilostatProvenance, provenance } from "../ilostat/provenance.js";
-import { cachedCodelist, fetchData, getDataflowStructure, structureUrl } from "../ilostat/sdmx.js";
+import { cachedCodelist, codelistToExplain, fetchData, getDataflowStructure, structureUrl } from "../ilostat/sdmx.js";
 import type { DataflowStructure } from "../ilostat/structure.js";
 import type { Env } from "../types.js";
 import type { RecordUsage } from "../usage-core.js";
@@ -90,9 +90,8 @@ const EMPTY_HINT =
  * Códigos filtrados que NÃO existem na codelist da dimensão, com sugestões.
  * Sonda de 02/12/2026: `SEX: "T"` (em vez de `SEX_T`) devolvia zero linhas com a
  * dica genérica — o modelo não sabia se o país não tinha dado ou se o código
- * estava errado. Só roda na resposta vazia e só lê o CACHE (a leitura da
- * estrutura grava as codelists): nenhuma ida a mais à OIT. Codelist fora do
- * cache = dica genérica, como antes.
+ * estava errado. Codelist do cache ou, na falta, buscada (`codelistToExplain`);
+ * se a busca falhar, dica genérica.
  */
 export async function unknownCodes(
   env: Env,
@@ -117,18 +116,22 @@ export function describeUnknownCode(c: UnknownCode): string {
   );
 }
 
-/** Os códigos de `filters` fora da codelist da dimensão — só do CACHE (ver `unknownCodes`). */
+/**
+ * Os códigos de `filters` fora da codelist da dimensão (ver `unknownCodes`).
+ * Codelist ausente ou VAZIA não prova nada: sem ela, nenhum código é dito inexistente.
+ */
 export async function unknownCodeList(
   env: Env,
   structure: DataflowStructure,
   filters: Record<string, string | string[]>,
+  load: typeof cachedCodelist = codelistToExplain,
 ): Promise<UnknownCode[]> {
   const out: UnknownCode[] = [];
   for (const dim of structure.dimensions) {
     const pedidos = [filters[dim.id] ?? []].flat().map((c) => c.trim()).filter(Boolean);
     if (!pedidos.length || !dim.codelist) continue;
-    const cl = await cachedCodelist(env, dim.codelist).catch(() => null);
-    if (!cl) continue;
+    const cl = await load(env, dim.codelist).catch(() => null);
+    if (!cl?.codes.length) continue;
     const codes = cl.codes;
     const ids = new Set(codes.map((c) => c.id));
     for (const pedido of pedidos.filter((c) => !ids.has(c))) {
@@ -152,29 +155,31 @@ const codigosPedidos = (v: string | string[] | undefined): string[] =>
  * "Brazil" — volta HTTP 500 com `ORA-00936: missing expression` (o banco da OIT recebe a cláusula de
  * área vazia), sempre; código inexistente nas OUTRAS dimensões volta 404 "No data", que a dica da
  * resposta vazia já explica. A tool repetia o 500 três vezes e dizia ao modelo "falha da OIT, tente
- * mais tarde". Agora, se NENHUMA área pedida existe (codelist do cache, gravada pela leitura da
- * estrutura), a chamada nem sai. Se alguma existe, a OIT responde só com ela (`BRA+XYZ` = 200 com o
+ * mais tarde". Agora, se NENHUMA área pedida existe na codelist do cache, a chamada nem sai;
+ * com a codelist fora do cache, a OIT recusa (`AreaRejectedError`) e a mesma conferência roda depois,
+ * buscando-a (`asked`). Se alguma existe, a OIT responde só com ela (`BRA+XYZ` = 200 com o
  * Brasil) e o código inexistente é avisado depois, em `absentCodes`.
  */
 async function rejectUnknownAreas(
   env: Env,
   structure: DataflowStructure,
   filters: Record<string, string | string[]>,
+  asked: boolean,
 ): Promise<void> {
   const areas = codigosPedidos(filters.REF_AREA);
   if (!areas.length) return;
-  const ruins = await unknownCodeList(env, structure, { REF_AREA: areas });
+  const ruins = await unknownCodeList(env, structure, { REF_AREA: areas }, asked ? codelistToExplain : cachedCodelist);
   if (ruins.length < areas.length) return;
   throw new IlostatUserError(
     `No valid area code: ${ruins.map(describeUnknownCode).join("; ")}. Area codes are ILO codes ` +
       `(ISO 3166 alpha-3 for countries, e.g. "BRA"), not names. Resolve them with ilo_list_dimension_values ` +
-      `(dimension REF_AREA, use its search). Nothing was asked of the ILO: it fails (HTTP 500) on such a ` +
-      `selection instead of answering "no data".`,
+      `(dimension REF_AREA, use its search). The ILO fails (HTTP 500) on such a selection instead of ` +
+      `answering "no data" — not an outage, retrying will not help.`,
   );
 }
 
 /**
- * Resposta COM linhas e código pedido sem linha nenhuma: inexistente (codelist do cache) ou só sem dado.
+ * Resposta COM linhas e código pedido sem linha nenhuma: inexistente (fora da codelist) ou só sem dado.
  * Só os inexistentes são avisados — "XYZ não tem dado" seria a leitura errada de um código inválido.
  */
 async function absentCodes(
@@ -250,11 +255,14 @@ export function getDataHandler(env: Env) {
       const estrutura = await getDataflowStructure(env, args.dataflow);
       const { structure } = estrutura;
       const { key, effectiveFilters } = buildDataKey(structure, args.filters ?? {});
-      await rejectUnknownAreas(env, structure, args.filters ?? {});
+      await rejectUnknownAreas(env, structure, args.filters ?? {}, false);
       const { parsed, retrievedAt, sourceUrl } = await fetchData(structure, key, {
         startPeriod: args.start_period,
         endPeriod: args.end_period,
         lastNObservations: args.last_n_observations,
+      }).catch(async (e: unknown) => {
+        if (e instanceof AreaRejectedError) await rejectUnknownAreas(env, structure, args.filters ?? {}, true);
+        throw e;
       });
 
       // Período não terminado na edição = não é observação (src/ilostat/periods.ts).
