@@ -370,8 +370,10 @@ describe("retrieval medido pelo servidor inteiro", () => {
     }
   });
 
-  it("ilo_get_data: 404 de dados → linhas vazias, 1 ida limpa (ausência é resposta, não anomalia)", async () => {
+  it("ilo_get_data: 404 de dados → linhas vazias, idas limpas (ausência é resposta, não anomalia)", async () => {
     stubFetch({
+      "/codelist/ILO/CL_AREA/": () =>
+        json({ data: { codelists: [{ id: "CL_AREA", agencyID: "ILO", version: "1.0", codes: [{ id: "BRA", name: "Brazil" }] }] } }),
       "/dataflow/": () => json(structureMessage()),
       "/data/": () => new Response("NoResultsFound", { status: 404 }),
     });
@@ -384,7 +386,12 @@ describe("retrieval medido pelo servidor inteiro", () => {
       const r = await client.callTool({ name: "ilo_get_data", arguments: { dataflow: FLOW, filters: { REF_AREA: "BRA" } } });
       expect(r.isError).toBeFalsy();
       expect((r.structuredContent as Record<string, unknown>).rows_count).toBe(0);
-      expect(await retrievalOf(r)).toEqual({ requests: 1, attempts: 1, anomalies: [], unstable: false });
+      // Os dados e a codelist de área, buscada para explicar a resposta vazia.
+      expect(await retrievalOf(r)).toEqual({ requests: 2, attempts: 2, anomalies: [], unstable: false });
+
+      // Com a codelist no cache, a mesma consulta vazia é 1 ida só.
+      const r2 = await client.callTool({ name: "ilo_get_data", arguments: { dataflow: FLOW, filters: { REF_AREA: "BRA" } } });
+      expect(await retrievalOf(r2)).toEqual({ requests: 1, attempts: 1, anomalies: [], unstable: false });
 
       // Acerto de cache: nada foi à origem → null, não `{ attempts: 1 }` inventado.
       const meta2 = await client.callTool({ name: "ilo_get_indicator_metadata", arguments: { dataflow: FLOW } });

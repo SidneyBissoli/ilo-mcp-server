@@ -106,7 +106,7 @@ describe("getDataHandler", () => {
     // A atribuição lista toda origem da resposta: os dados e a estrutura (field_sources).
     expect(sc.attribution).toEqual([
       expectedUrl,
-      "https://sdmx.ilo.org/rest/dataflow/ILO/DF_UNE_DEAP_SEX_AGE_RT/latest?references=all",
+      "https://sdmx.ilo.org/rest/dataflow/ILO/DF_UNE_DEAP_SEX_AGE_RT/latest?references=datastructure",
     ]);
     expect(calls.some((u) => u.includes("format="))).toBe(false);
 
@@ -277,19 +277,17 @@ describe("resposta vazia nomeia o código inexistente (sonda 02/12/2026: SEX \"T
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
-        // Como em produção (`?references=all`): a codelist chega junto da estrutura.
-        if (url.includes("/dataflow/")) {
-          const m = structureMessage();
-          (m.data as { codelists: unknown[] }).codelists = clSex.data.codelists;
-          return new Response(JSON.stringify(m), { status: 200 });
-        }
+        // Como em produção (`?references=datastructure`): a codelist é um pedido à parte.
+        if (url.includes("/dataflow/")) return new Response(JSON.stringify(structureMessage()), { status: 200 });
+        if (url.includes("/codelist/ILO/CL_SEX/")) return new Response(JSON.stringify(clSex), { status: 200 });
+        if (url.includes("/codelist/")) return new Response("not found", { status: 404 });
         if (url.includes("/data/")) return new Response(JSON.stringify(vazio), { status: 200 });
         throw new Error(`fetch inesperado: ${url}`);
       }),
     );
   }
 
-  /** KV de mentira: a leitura da estrutura grava as codelists nele, como em produção. */
+  /** KV de mentira. */
   function envComKv(): Env {
     const m = new Map<string, string>();
     return {
@@ -384,19 +382,23 @@ describe("área inexistente (sonda das quatro camadas, 02/12/2026: \"XYZ\" → H
       { id: "ARG", name: "Argentina" },
     ],
   };
+  /** Pedidos de codelist da última simulação. */
+  const codelists: string[] = [];
   const ORA = "ORA-00936: missing expression\nhttps://docs.oracle.com/error-help/db/ora-00936/";
 
-  /** Estrutura com CL_AREA (como `?references=all` em produção); dados: `dataStatus`/`dataBody`. */
-  function stub(dataStatus: number, dataBody: string, comCodelist = true) {
+  /** Estrutura sem codelists e CL_AREA à parte, como em produção; dados: `dataStatus`/`dataBody`. */
+  function stub(dataStatus: number, dataBody: string, codelist: unknown = clArea) {
     const dados: string[] = [];
+    codelists.length = 0;
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
-        if (url.includes("/dataflow/")) {
-          const m = structureMessage();
-          if (comCodelist) (m.data as { codelists: unknown[] }).codelists = [clArea];
-          return new Response(JSON.stringify(m), { status: 200 });
+        if (url.includes("/dataflow/")) return new Response(JSON.stringify(structureMessage()), { status: 200 });
+        if (url.includes("/codelist/")) {
+          codelists.push(url);
+          if (!codelist) return new Response("not found", { status: 404 });
+          return new Response(JSON.stringify({ data: { codelists: [codelist] } }), { status: 200 });
         }
         if (url.includes("/data/")) {
           dados.push(url);
@@ -420,13 +422,45 @@ describe("área inexistente (sonda das quatro camadas, 02/12/2026: \"XYZ\" → H
 
   const texto = (r: unknown) => JSON.stringify(r);
 
-  it("nenhuma área existe (\"Brazil\"): erro que nomeia o código e sugere BRA, sem ir à OIT", async () => {
+  it("nenhuma área existe (\"Brazil\"): erro que nomeia o código e sugere BRA; com a codelist no cache, sem ir à OIT", async () => {
     const dados = stub(500, ORA);
-    const r = await getDataHandler(envComKv())({ dataflow: "DF_UNE_DEAP_SEX_AGE_RT", filters: { REF_AREA: "Brazil" } });
-    expect((r as { isError?: boolean }).isError).toBe(true);
-    expect(texto(r)).toContain('REF_AREA code \\"Brazil\\" does not exist in CL_AREA (similar: BRA)');
-    expect(texto(r)).not.toContain("retrying later may succeed");
-    expect(dados).toEqual([]);
+    const handler = getDataHandler(envComKv());
+    const pedido = { dataflow: "DF_UNE_DEAP_SEX_AGE_RT", filters: { REF_AREA: "Brazil" } };
+    const frase = 'REF_AREA code \\"Brazil\\" does not exist in CL_AREA (similar: BRA)';
+
+    // Cache frio: a OIT recusa uma vez (sem repetir) e a codelist é buscada para explicar.
+    const frio = await handler(pedido);
+    expect((frio as { isError?: boolean }).isError).toBe(true);
+    expect(texto(frio)).toContain(frase);
+    expect(texto(frio)).not.toContain("retrying later may succeed");
+    expect(dados).toHaveLength(1);
+
+    // Cache quente: a recusa vem antes da ida.
+    const quente = await handler(pedido);
+    expect(texto(quente)).toContain(frase);
+    expect(dados).toHaveLength(1);
+    expect(codelists).toHaveLength(1);
+  });
+
+  it("consulta válida com cache frio: só estrutura e dados, nenhum pedido de codelist", async () => {
+    stub(200, JSON.stringify(dataMessage()));
+    const r = await getDataHandler(envComKv())({ dataflow: "DF_UNE_DEAP_SEX_AGE_RT", filters: { REF_AREA: "BRA" } });
+    expect((r as { isError?: boolean }).isError).toBeUndefined();
+    expect(codelists).toEqual([]);
+  });
+
+  it("codelist vazia não prova nada: nenhum código é dito inexistente, e BRA segue valendo", async () => {
+    stub(200, JSON.stringify(dataMessage()), { ...clArea, codes: [] });
+    const handler = getDataHandler(envComKv());
+    const pedir = async (areas: string[]) =>
+      (await handler({ dataflow: "DF_UNE_DEAP_SEX_AGE_RT", filters: { REF_AREA: areas } })) as {
+        isError?: boolean;
+        structuredContent: Record<string, unknown>;
+      };
+    expect((await pedir(["BRA", "XYZ"])).structuredContent.hint).toBeUndefined(); // põe a vazia no cache
+    const r = await pedir(["BRA"]);
+    expect(r.isError).toBeUndefined();
+    expect(r.structuredContent.rows_count).toBe(2);
   });
 
   it("uma área existe e outra não (BRA+XYZ): os dados vêm e o código inexistente é avisado", async () => {
@@ -450,8 +484,8 @@ describe("área inexistente (sonda das quatro camadas, 02/12/2026: \"XYZ\" → H
     expect(r.structuredContent.hint).toBeUndefined();
   });
 
-  it("codelist fora do cache: o 500 ORA-00936 NÃO é repetido e vira erro de código, não de queda", async () => {
-    const dados = stub(500, ORA, false);
+  it("codelist indisponível: o 500 ORA-00936 NÃO é repetido e vira erro de código, não de queda", async () => {
+    const dados = stub(500, ORA, null);
     const r = await getDataHandler(ENV)({ dataflow: "DF_UNE_DEAP_SEX_AGE_RT", filters: { REF_AREA: "XYZ" } });
     expect((r as { isError?: boolean }).isError).toBe(true);
     expect(texto(r)).toContain("ORA-00936");

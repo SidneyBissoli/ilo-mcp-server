@@ -7,7 +7,7 @@ import {
   parseStructureMessage,
 } from "../src/ilostat/structure.js";
 
-/** Fixture no formato real de /dataflow/ILO/{id}/latest?references=all (spike). */
+/** Fixture no formato real de /dataflow/ILO/{id}/latest?references=all (spike; desde 15/12/2026 o servidor pede references=datastructure, a mesma mensagem sem as codelists). */
 function structureMessage() {
   return {
     data: {

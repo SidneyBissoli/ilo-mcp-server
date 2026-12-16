@@ -1,0 +1,956 @@
+{
+  "caso": "data-modelled-after-release",
+  "tool": "ilo_get_data",
+  "args": {
+    "dataflow": "DF_UNE_2EAP_SEX_AGE_RT",
+    "filters": {
+      "REF_AREA": "BRA",
+      "SEX": "SEX_T",
+      "AGE": "AGE_YTHADULT_YGE15"
+    },
+    "start_period": "2024",
+    "end_period": "2027"
+  },
+  "gravadoEm": "2026-12-16T00:53:52.403Z",
+  "interacoes": [
+    {
+      "metodo": "GET",
+      "url": "https://sdmx.ilo.org/rest/dataflow/ILO/DF_UNE_2EAP_SEX_AGE_RT/latest?references=datastructure",
+      "status": 200,
+      "contentType": "application/vnd.sdmx.structure+json; charset=utf-8; version=1.0",
+      "json": {
+        "data": {
+          "dataflows": [
+            {
+              "id": "DF_UNE_2EAP_SEX_AGE_RT",
+              "version": "1.0",
+              "agencyID": "ILO",
+              "isExternalReference": false,
+              "isFinal": true,
+              "name": "Unemployment rate by sex and age -- ILO modelled estimates, Nov. 2026",
+              "names": {
+                "en": "Unemployment rate by sex and age -- ILO modelled estimates, Nov. 2026"
+              },
+              "description": "<p><strong>Imputed observations are not based on national data, are subject to high uncertainty and should not be used for country comparisons or rankings. </strong>This series is based on the 13th ICLS definitions. The unemployment rate conveys the number of persons who are unemployed as a percent of the labour force (i.e., the employed plus the unemployed). The unemployed comprise all persons of working age who were: a) without work during the reference period, i.e. were not in paid employment or self-employment; b) currently available for work, i.e. were available for paid employment or self-employment during the reference period; and c) seeking work, i.e. had taken specific steps in a specified recent period to seek paid employment or self-employment. For more information, refer to the <a href=\"https://ilostat.ilo.org/databases/iloest/description/\">ILO Modelled Estimates (ILOEST) database description</a>.</p>",
+              "descriptions": {
+                "en": "<p><strong>Imputed observations are not based on national data, are subject to high uncertainty and should not be used for country comparisons or rankings. </strong>This series is based on the 13th ICLS definitions. The unemployment rate conveys the number of persons who are unemployed as a percent of the labour force (i.e., the employed plus the unemployed). The unemployed comprise all persons of working age who were: a) without work during the reference period, i.e. were not in paid employment or self-employment; b) currently available for work, i.e. were available for paid employment or self-employment during the reference period; and c) seeking work, i.e. had taken specific steps in a specified recent period to seek paid employment or self-employment. For more information, refer to the <a href=\"https://ilostat.ilo.org/databases/iloest/description/\">ILO Modelled Estimates (ILOEST) database description</a>.</p>"
+              },
+              "annotations": [
+                {
+                  "title": "04/12/2026 22:24:10",
+                  "type": "LAST_UPDATE"
+                },
+                {
+                  "title": "AGE",
+                  "type": "LAYOUT_COLUMN"
+                },
+                {
+                  "title": "REF_AREA,SEX,TIME_PERIOD",
+                  "type": "LAYOUT_ROW"
+                },
+                {
+                  "title": "FREQ=A,endPeriod=2029-12-31,AGE=AGE_YTHADULT_YGE15+AGE_YTHADULT_Y15-64+AGE_YTHADULT_Y15-24+AGE_YTHADULT_YGE25,SEX=SEX_T,LASTNOBSERVATIONS=1",
+                  "type": "DEFAULT"
+                },
+                {
+                  "title": "647000",
+                  "type": "ORDER"
+                },
+                {
+                  "title": "353000",
+                  "type": "SEARCH_WEIGHT"
+                }
+              ],
+              "structure": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=ILO:UNE_2EAP_SEX_AGE_RT(1.0)"
+            }
+          ],
+          "dataStructures": [
+            {
+              "id": "UNE_2EAP_SEX_AGE_RT",
+              "version": "1.0",
+              "agencyID": "ILO",
+              "isExternalReference": false,
+              "isFinal": true,
+              "name": "Unemployment rate by sex and age -- ILO modelled estimates, Nov. 2026",
+              "names": {
+                "en": "Unemployment rate by sex and age -- ILO modelled estimates, Nov. 2026"
+              },
+              "description": "<p><strong>Imputed observations are not based on national data, are subject to high uncertainty and should not be used for country comparisons or rankings. </strong>This series is based on the 13th ICLS definitions. The unemployment rate conveys the number of persons who are unemployed as a percent of the labour force (i.e., the employed plus the unemployed). The unemployed comprise all persons of working age who were: a) without work during the reference period, i.e. were not in paid employment or self-employment; b) currently available for work, i.e. were available for paid employment or self-employment during the reference period; and c) seeking work, i.e. had taken specific steps in a specified recent period to seek paid employment or self-employment. For more information, refer to the <a href=\"https://ilostat.ilo.org/databases/iloest/description/\">ILO Modelled Estimates (ILOEST) database description</a>.</p>",
+              "descriptions": {
+                "en": "<p><strong>Imputed observations are not based on national data, are subject to high uncertainty and should not be used for country comparisons or rankings. </strong>This series is based on the 13th ICLS definitions. The unemployment rate conveys the number of persons who are unemployed as a percent of the labour force (i.e., the employed plus the unemployed). The unemployed comprise all persons of working age who were: a) without work during the reference period, i.e. were not in paid employment or self-employment; b) currently available for work, i.e. were available for paid employment or self-employment during the reference period; and c) seeking work, i.e. had taken specific steps in a specified recent period to seek paid employment or self-employment. For more information, refer to the <a href=\"https://ilostat.ilo.org/databases/iloest/description/\">ILO Modelled Estimates (ILOEST) database description</a>.</p>"
+              },
+              "dataStructureComponents": {
+                "attributeList": {
+                  "id": "AttributeDescriptor",
+                  "attributes": [
+                    {
+                      "id": "OBS_STATUS",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_ILOSTAT(1.0).OBS_STATUS",
+                      "localRepresentation": {
+                        "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ILO:CL_OBS_STATUS(1.0)"
+                      },
+                      "assignmentStatus": "Conditional",
+                      "attributeRelationship": {
+                        "primaryMeasure": "OBS_VALUE"
+                      }
+                    },
+                    {
+                      "id": "UNIT_MEASURE_TYPE",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_ILOSTAT(1.0).UNIT_MEASURE_TYPE",
+                      "localRepresentation": {
+                        "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ILO:CL_UNIT_MEASURE_TYPE(1.0)"
+                      },
+                      "assignmentStatus": "Conditional",
+                      "attributeRelationship": {
+                        "dimensions": [
+                          "MEASURE"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "UNIT_MEASURE",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_ILOSTAT(1.0).UNIT_MEASURE",
+                      "localRepresentation": {
+                        "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ILO:CL_UNIT_MEASURE(1.0)"
+                      },
+                      "assignmentStatus": "Conditional",
+                      "attributeRelationship": {
+                        "dimensions": [
+                          "MEASURE"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "UNIT_MULT",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_ILOSTAT(1.0).UNIT_MULT",
+                      "localRepresentation": {
+                        "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ILO:CL_UNIT_MULT(1.0)"
+                      },
+                      "assignmentStatus": "Conditional",
+                      "attributeRelationship": {
+                        "dimensions": [
+                          "MEASURE"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "SOURCE",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_NOTE_TYPE(1.0).SOURCE",
+                      "assignmentStatus": "Conditional",
+                      "attributeRelationship": {
+                        "dimensions": [
+                          "REF_AREA",
+                          "MEASURE",
+                          "TIME_PERIOD"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "NOTE_SOURCE",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_NOTE_TYPE(1.0).NOTE_SOURCE",
+                      "assignmentStatus": "Conditional",
+                      "attributeRelationship": {
+                        "dimensions": [
+                          "REF_AREA",
+                          "MEASURE",
+                          "TIME_PERIOD"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "NOTE_INDICATOR",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_NOTE_TYPE(1.0).NOTE_INDICATOR",
+                      "assignmentStatus": "Conditional",
+                      "attributeRelationship": {
+                        "dimensions": [
+                          "REF_AREA",
+                          "MEASURE",
+                          "TIME_PERIOD"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "NOTE_CLASSIF",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_NOTE_TYPE(1.0).NOTE_CLASSIF",
+                      "assignmentStatus": "Conditional",
+                      "attributeRelationship": {
+                        "primaryMeasure": "OBS_VALUE"
+                      }
+                    },
+                    {
+                      "id": "DECIMALS",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_ILOSTAT(1.0).DECIMALS",
+                      "localRepresentation": {
+                        "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ILO:CL_DECIMALS(1.0)"
+                      },
+                      "assignmentStatus": "Conditional",
+                      "attributeRelationship": {
+                        "primaryMeasure": "OBS_VALUE"
+                      }
+                    },
+                    {
+                      "id": "UPPER_BOUND",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_ILOSTAT(1.0).UPPER_BOUND",
+                      "assignmentStatus": "Conditional",
+                      "attributeRelationship": {
+                        "primaryMeasure": "OBS_VALUE"
+                      }
+                    },
+                    {
+                      "id": "LOWER_BOUND",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_ILOSTAT(1.0).LOWER_BOUND",
+                      "assignmentStatus": "Conditional",
+                      "attributeRelationship": {
+                        "primaryMeasure": "OBS_VALUE"
+                      }
+                    }
+                  ]
+                },
+                "dimensionList": {
+                  "id": "DimensionDescriptor",
+                  "dimensions": [
+                    {
+                      "id": "REF_AREA",
+                      "position": 0,
+                      "type": "Dimension",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_ILOSTAT(1.0).REF_AREA",
+                      "localRepresentation": {
+                        "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ILO:CL_AREA(1.0)"
+                      }
+                    },
+                    {
+                      "id": "FREQ",
+                      "position": 1,
+                      "type": "Dimension",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_ILOSTAT(1.0).FREQ",
+                      "localRepresentation": {
+                        "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ILO:CL_FREQ(1.0)"
+                      }
+                    },
+                    {
+                      "id": "MEASURE",
+                      "position": 2,
+                      "type": "Dimension",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_ILOSTAT(1.0).MEASURE",
+                      "localRepresentation": {
+                        "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ILO:CL_MEASURE(1.0)"
+                      }
+                    },
+                    {
+                      "id": "SEX",
+                      "position": 3,
+                      "type": "Dimension",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_CLASSIF_TYPE(1.0).SEX",
+                      "localRepresentation": {
+                        "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ILO:CL_SEX(1.0)"
+                      }
+                    },
+                    {
+                      "id": "AGE",
+                      "position": 4,
+                      "type": "Dimension",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_CLASSIF_TYPE(1.0).AGE",
+                      "localRepresentation": {
+                        "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=ILO:CL_AGE(1.0)"
+                      }
+                    }
+                  ],
+                  "timeDimensions": [
+                    {
+                      "id": "TIME_PERIOD",
+                      "position": 5,
+                      "type": "TimeDimension",
+                      "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_ILOSTAT(1.0).TIME_PERIOD",
+                      "localRepresentation": {
+                        "textFormat": {
+                          "textType": "ObservationalTimePeriod",
+                          "isSequence": false,
+                          "isMultiLingual": false
+                        }
+                      }
+                    }
+                  ]
+                },
+                "measureList": {
+                  "id": "MeasureDescriptor",
+                  "primaryMeasure": {
+                    "id": "OBS_VALUE",
+                    "conceptIdentity": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=ILO:CS_ILOSTAT(1.0).OBS_VALUE",
+                    "localRepresentation": {
+                      "textFormat": {
+                        "textType": "Double",
+                        "isSequence": false,
+                        "isMultiLingual": false
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "meta": {
+          "schema": "https://raw.githubusercontent.com/sdmx-twg/sdmx-json/develop/structure-message/tools/schemas/1.0/sdmx-json-structure-schema.json",
+          "contentLanguages": [
+            "en"
+          ],
+          "id": "IDREF45",
+          "prepared": "2026-12-16T00:53:52Z",
+          "test": false,
+          "sender": {
+            "id": "Unknown"
+          },
+          "receiver": [
+            {
+              "id": "Unknown"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "metodo": "GET",
+      "url": "https://sdmx.ilo.org/rest/data/ILO,DF_UNE_2EAP_SEX_AGE_RT,1.0/BRA.A..SEX_T.AGE_YTHADULT_YGE15?startPeriod=2024&endPeriod=2027",
+      "status": 200,
+      "contentType": "application/vnd.sdmx.data+json; charset=utf-8; version=2",
+      "json": {
+        "meta": {
+          "schema": "https://raw.githubusercontent.com/sdmx-twg/sdmx-json/master/data-message/tools/schemas/2.0.0/sdmx-json-data-schema.json",
+          "id": "4db6ff33-5242-4d62-bd37-04fe33ac3c03",
+          "prepared": "2026-12-16T00:53:53Z",
+          "test": false,
+          "contentLanguages": [
+            "en",
+            "en-GB"
+          ],
+          "sender": {
+            "id": "ILO",
+            "name": "ILOSTAT",
+            "names": {
+              "en": "ILOSTAT"
+            }
+          }
+        },
+        "data": {
+          "dataSets": [
+            {
+              "structure": 0,
+              "action": "Information",
+              "links": [
+                {
+                  "urn": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=ILO:UNE_2EAP_SEX_AGE_RT(1.0)",
+                  "rel": "DataStructure"
+                }
+              ],
+              "annotations": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "series": {
+                "0:0:0:0:0": {
+                  "attributes": [
+                    null,
+                    null,
+                    null
+                  ],
+                  "annotations": [],
+                  "observations": {
+                    "0": [
+                      6.801,
+                      0,
+                      null,
+                      null,
+                      0,
+                      null,
+                      0,
+                      null,
+                      null
+                    ],
+                    "1": [
+                      5.832,
+                      0,
+                      null,
+                      null,
+                      0,
+                      null,
+                      0,
+                      null,
+                      null
+                    ],
+                    "2": [
+                      5.206,
+                      0,
+                      null,
+                      null,
+                      null,
+                      null,
+                      0,
+                      null,
+                      null
+                    ],
+                    "3": [
+                      5.183,
+                      0,
+                      null,
+                      null,
+                      null,
+                      null,
+                      0,
+                      null,
+                      null
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "structures": [
+            {
+              "name": "Unemployment rate by sex and age -- ILO modelled estimates, Nov. 2026",
+              "names": {
+                "en": "Unemployment rate by sex and age -- ILO modelled estimates, Nov. 2026"
+              },
+              "description": "<p><strong>Imputed observations are not based on national data, are subject to high uncertainty and should not be used for country comparisons or rankings. </strong>This series is based on the 13th ICLS definitions. The unemployment rate conveys the number of persons who are unemployed as a percent of the labour force (i.e., the employed plus the unemployed). The unemployed comprise all persons of working age who were: a) without work during the reference period, i.e. were not in paid employment or self-employment; b) currently available for work, i.e. were available for paid employment or self-employment during the reference period; and c) seeking work, i.e. had taken specific steps in a specified recent period to seek paid employment or self-employment. For more information, refer to the <a href=\"https://ilostat.ilo.org/databases/iloest/description/\">ILO Modelled Estimates (ILOEST) database description</a>.</p>",
+              "descriptions": {
+                "en": "<p><strong>Imputed observations are not based on national data, are subject to high uncertainty and should not be used for country comparisons or rankings. </strong>This series is based on the 13th ICLS definitions. The unemployment rate conveys the number of persons who are unemployed as a percent of the labour force (i.e., the employed plus the unemployed). The unemployed comprise all persons of working age who were: a) without work during the reference period, i.e. were not in paid employment or self-employment; b) currently available for work, i.e. were available for paid employment or self-employment during the reference period; and c) seeking work, i.e. had taken specific steps in a specified recent period to seek paid employment or self-employment. For more information, refer to the <a href=\"https://ilostat.ilo.org/databases/iloest/description/\">ILO Modelled Estimates (ILOEST) database description</a>.</p>"
+              },
+              "dimensions": {
+                "dataSet": [],
+                "series": [
+                  {
+                    "id": "REF_AREA",
+                    "name": "Reference area",
+                    "names": {
+                      "en": "Reference area"
+                    },
+                    "keyPosition": 0,
+                    "roles": [
+                      "REF_AREA"
+                    ],
+                    "values": [
+                      {
+                        "id": "BRA",
+                        "order": 222,
+                        "name": "Brazil",
+                        "names": {
+                          "en": "Brazil"
+                        },
+                        "annotations": [
+                          6,
+                          7,
+                          8,
+                          9,
+                          10,
+                          11
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "FREQ",
+                    "name": "Frequency",
+                    "names": {
+                      "en": "Frequency"
+                    },
+                    "keyPosition": 1,
+                    "roles": [
+                      "FREQ"
+                    ],
+                    "values": [
+                      {
+                        "id": "A",
+                        "order": 1,
+                        "name": "Annual",
+                        "names": {
+                          "en": "Annual"
+                        },
+                        "annotations": [
+                          12
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "MEASURE",
+                    "name": "Measure",
+                    "names": {
+                      "en": "Measure"
+                    },
+                    "keyPosition": 2,
+                    "roles": [
+                      "MEASURE"
+                    ],
+                    "values": [
+                      {
+                        "id": "UNE_2EAP_RT",
+                        "order": 263,
+                        "name": "Unemployment rate (ILO modelled estimates)",
+                        "names": {
+                          "en": "Unemployment rate (ILO modelled estimates)"
+                        },
+                        "annotations": [
+                          13,
+                          14
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "SEX",
+                    "name": "Sex",
+                    "names": {
+                      "en": "Sex"
+                    },
+                    "keyPosition": 3,
+                    "roles": [
+                      "SEX"
+                    ],
+                    "values": [
+                      {
+                        "id": "SEX_T",
+                        "order": 0,
+                        "name": "Total",
+                        "names": {
+                          "en": "Total"
+                        },
+                        "annotations": [
+                          15,
+                          16
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "AGE",
+                    "name": "Age",
+                    "names": {
+                      "en": "Age"
+                    },
+                    "keyPosition": 4,
+                    "roles": [
+                      "AGE"
+                    ],
+                    "values": [
+                      {
+                        "id": "AGE_YTHADULT_YGE15",
+                        "order": 14,
+                        "name": "15+",
+                        "names": {
+                          "en": "15+"
+                        },
+                        "parent": "AGE_YTHADULT",
+                        "annotations": [
+                          17,
+                          16
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "observation": [
+                  {
+                    "id": "TIME_PERIOD",
+                    "name": "Time period",
+                    "names": {
+                      "en": "Time period"
+                    },
+                    "keyPosition": 5,
+                    "roles": [
+                      "TIME_PERIOD"
+                    ],
+                    "values": [
+                      {
+                        "start": "2024-01-01T00:00:00",
+                        "end": "2024-12-31T23:59:59",
+                        "id": "2024",
+                        "name": "2024",
+                        "names": {
+                          "en-GB": "2024"
+                        }
+                      },
+                      {
+                        "start": "2025-01-01T00:00:00",
+                        "end": "2025-12-31T23:59:59",
+                        "id": "2025",
+                        "name": "2025",
+                        "names": {
+                          "en-GB": "2025"
+                        }
+                      },
+                      {
+                        "start": "2026-01-01T00:00:00",
+                        "end": "2026-12-31T23:59:59",
+                        "id": "2026",
+                        "name": "2026",
+                        "names": {
+                          "en-GB": "2026"
+                        }
+                      },
+                      {
+                        "start": "2027-01-01T00:00:00",
+                        "end": "2027-12-31T23:59:59",
+                        "id": "2027",
+                        "name": "2027",
+                        "names": {
+                          "en-GB": "2027"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "attributes": {
+                "dataSet": [],
+                "dimensionGroup": [],
+                "series": [
+                  {
+                    "id": "UNIT_MEASURE_TYPE",
+                    "name": "Unit of measure type",
+                    "names": {
+                      "en": "Unit of measure type"
+                    },
+                    "roles": [
+                      "UNIT_MEASURE_TYPE"
+                    ],
+                    "relationship": {
+                      "dimensions": [
+                        "MEASURE"
+                      ]
+                    },
+                    "values": [
+                      {
+                        "id": "RT",
+                        "order": 1,
+                        "name": "Rate",
+                        "names": {
+                          "en": "Rate"
+                        },
+                        "annotations": [
+                          18
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "UNIT_MEASURE",
+                    "name": "Unit of measure",
+                    "names": {
+                      "en": "Unit of measure"
+                    },
+                    "roles": [
+                      "UNIT_MEASURE"
+                    ],
+                    "relationship": {
+                      "dimensions": [
+                        "MEASURE"
+                      ]
+                    },
+                    "values": [
+                      {
+                        "id": "PT",
+                        "order": 15,
+                        "name": "Percentage",
+                        "names": {
+                          "en": "Percentage"
+                        },
+                        "annotations": [
+                          19
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "UNIT_MULT",
+                    "name": "Unit multiplier",
+                    "names": {
+                      "en": "Unit multiplier"
+                    },
+                    "roles": [
+                      "UNIT_MULT"
+                    ],
+                    "relationship": {
+                      "dimensions": [
+                        "MEASURE"
+                      ]
+                    },
+                    "values": [
+                      {
+                        "id": "0",
+                        "order": 0,
+                        "name": "Units",
+                        "names": {
+                          "en": "Units"
+                        },
+                        "annotations": [
+                          20
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "observation": [
+                  {
+                    "id": "SOURCE",
+                    "name": "Source",
+                    "names": {
+                      "en": "Source"
+                    },
+                    "roles": [
+                      "SOURCE"
+                    ],
+                    "relationship": {
+                      "dimensions": [
+                        "REF_AREA",
+                        "MEASURE",
+                        "TIME_PERIOD"
+                      ]
+                    },
+                    "values": [
+                      {
+                        "value": "ILO - Modelled Estimates"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "NOTE_SOURCE",
+                    "name": "Source Notes",
+                    "names": {
+                      "en": "Source Notes"
+                    },
+                    "roles": [
+                      "NOTE_SOURCE"
+                    ],
+                    "relationship": {
+                      "dimensions": [
+                        "REF_AREA",
+                        "MEASURE",
+                        "TIME_PERIOD"
+                      ]
+                    },
+                    "values": []
+                  },
+                  {
+                    "id": "NOTE_INDICATOR",
+                    "name": "Indicator Notes",
+                    "names": {
+                      "en": "Indicator Notes"
+                    },
+                    "roles": [
+                      "NOTE_INDICATOR"
+                    ],
+                    "relationship": {
+                      "dimensions": [
+                        "REF_AREA",
+                        "MEASURE",
+                        "TIME_PERIOD"
+                      ]
+                    },
+                    "values": []
+                  },
+                  {
+                    "id": "OBS_STATUS",
+                    "name": "Observation status",
+                    "names": {
+                      "en": "Observation status"
+                    },
+                    "roles": [
+                      "OBS_STATUS"
+                    ],
+                    "relationship": {
+                      "observation": {}
+                    },
+                    "values": [
+                      {
+                        "id": "R",
+                        "order": 12,
+                        "name": "Real value",
+                        "names": {
+                          "en": "Real value"
+                        },
+                        "annotations": [
+                          21
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "NOTE_CLASSIF",
+                    "name": "Classification Notes",
+                    "names": {
+                      "en": "Classification Notes"
+                    },
+                    "roles": [
+                      "NOTE_CLASSIF"
+                    ],
+                    "relationship": {
+                      "observation": {}
+                    },
+                    "values": []
+                  },
+                  {
+                    "id": "DECIMALS",
+                    "name": "Decimals",
+                    "names": {
+                      "en": "Decimals"
+                    },
+                    "roles": [
+                      "DECIMALS"
+                    ],
+                    "relationship": {
+                      "observation": {}
+                    },
+                    "values": [
+                      {
+                        "id": "1",
+                        "order": 1,
+                        "name": "1",
+                        "names": {
+                          "en": "1"
+                        },
+                        "annotations": [
+                          22
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "UPPER_BOUND",
+                    "name": "Upper bound of Observation Value",
+                    "names": {
+                      "en": "Upper bound of Observation Value"
+                    },
+                    "roles": [
+                      "UPPER_BOUND"
+                    ],
+                    "relationship": {
+                      "observation": {}
+                    },
+                    "values": []
+                  },
+                  {
+                    "id": "LOWER_BOUND",
+                    "name": "Lower bound of Observation Value",
+                    "names": {
+                      "en": "Lower bound of Observation Value"
+                    },
+                    "roles": [
+                      "LOWER_BOUND"
+                    ],
+                    "relationship": {
+                      "observation": {}
+                    },
+                    "values": []
+                  }
+                ]
+              },
+              "annotations": [
+                {
+                  "title": "04/12/2026 22:24:10",
+                  "type": "LAST_UPDATE"
+                },
+                {
+                  "title": "AGE",
+                  "type": "LAYOUT_COLUMN"
+                },
+                {
+                  "title": "REF_AREA,SEX,TIME_PERIOD",
+                  "type": "LAYOUT_ROW"
+                },
+                {
+                  "title": "FREQ=A,endPeriod=2029-12-31,AGE=AGE_YTHADULT_YGE15+AGE_YTHADULT_Y15-64+AGE_YTHADULT_Y15-24+AGE_YTHADULT_YGE25,SEX=SEX_T,LASTNOBSERVATIONS=1",
+                  "type": "DEFAULT"
+                },
+                {
+                  "title": "647000",
+                  "type": "ORDER"
+                },
+                {
+                  "title": "353000",
+                  "type": "SEARCH_WEIGHT"
+                },
+                {
+                  "type": "ORDER",
+                  "text": "10135",
+                  "texts": {
+                    "en": "10135"
+                  }
+                },
+                {
+                  "title": "N",
+                  "type": "GROUP"
+                },
+                {
+                  "title": "BR",
+                  "type": "ISO2Code"
+                },
+                {
+                  "title": "076",
+                  "type": "M49Code"
+                },
+                {
+                  "title": "X21",
+                  "type": "ILO_REGION"
+                },
+                {
+                  "title": "X04",
+                  "type": "WB_INCOME_GROUP"
+                },
+                {
+                  "title": "20",
+                  "type": "ORDER"
+                },
+                {
+                  "title": "4900",
+                  "type": "ORDER"
+                },
+                {
+                  "type": "NAME_COMPLEMENT"
+                },
+                {
+                  "title": "10010",
+                  "type": "ORDER"
+                },
+                {
+                  "title": "Y",
+                  "type": "IS_TOTAL"
+                },
+                {
+                  "title": "10090",
+                  "type": "ORDER"
+                },
+                {
+                  "title": "30",
+                  "type": "ORDER"
+                },
+                {
+                  "title": "190",
+                  "type": "ORDER"
+                },
+                {
+                  "title": "10",
+                  "type": "ORDER"
+                },
+                {
+                  "title": "130",
+                  "type": "ORDER"
+                },
+                {
+                  "title": "1",
+                  "type": "ORDER"
+                }
+              ],
+              "dataSets": [
+                0
+              ]
+            }
+          ]
+        },
+        "errors": []
+      }
+    }
+  ]
+}

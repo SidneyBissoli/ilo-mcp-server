@@ -31,6 +31,9 @@ export class IlostatUserError extends Error {
   }
 }
 
+/** A OIT recusou a seleção de áreas (HTTP 500, ORA-00936): nenhuma das pedidas existe. */
+export class AreaRejectedError extends IlostatUserError {}
+
 export interface DataKey {
   /** Chave posicional SDMX (ex.: `BRA+ARG.A..SEX_T.AGE_YTHADULT_YGE15`). */
   key: string;
