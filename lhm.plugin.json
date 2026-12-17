@@ -1,7 +1,7 @@
 {
   "identifier": "sidneybissoli-ilo-mcp-server",
   "name": "ILO Labour Statistics (ILOSTAT) MCP Server",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "icon": "📊",
   "description": "ILO labour statistics (ILOSTAT) with full provenance: source URL, data vintage, retrieval timestamp, license and ILO citation on every response. Tools to search indicators, read indicator metadata and dimension codes, and fetch data; reference resources (query guide, key dataflows by topic, provenance contract) and workflow prompts (country profile, compare countries, indicator trend). Hosted on Cloudflare Workers (Streamable HTTP, no auth) or local stdio. Not affiliated with or endorsed by the ILO. MIT licensed.",
   "author": "Sidney da Silva Pereira Bissoli",
@@ -677,6 +677,7 @@
         "additionalProperties": {}
       },
       "annotations": {
+        "title": "Search ILOSTAT indicators",
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
@@ -1323,6 +1324,7 @@
         "additionalProperties": {}
       },
       "annotations": {
+        "title": "Get ILOSTAT indicator metadata",
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
@@ -1997,6 +1999,7 @@
         "additionalProperties": {}
       },
       "annotations": {
+        "title": "List valid codes of a dimension",
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
@@ -2724,6 +2727,7 @@
         "additionalProperties": {}
       },
       "annotations": {
+        "title": "Get ILOSTAT data",
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
@@ -3332,6 +3336,7 @@
         "additionalProperties": false
       },
       "annotations": {
+        "title": "Deep Research Search",
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
@@ -3940,6 +3945,7 @@
         "additionalProperties": false
       },
       "annotations": {
+        "title": "Deep Research Document",
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,

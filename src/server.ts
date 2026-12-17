@@ -17,6 +17,7 @@
  */
 
 import { McpServer } from "@modelcontextprotocol/server";
+import { espelharTituloNasAnotacoes } from "@sbissoli/mcp-surface/anotacoes";
 import { SERVER_CONFIG } from "./config.js";
 import { announceServedVersions } from "./discover.js";
 import { registerPrompts } from "./prompts.js";
@@ -59,6 +60,11 @@ export function buildServer(env: Env, record: RecordUsage = () => {}): McpServer
   // ver src/discover.ts. Antes das tools: se o SDK mudar por baixo, o servidor
   // falha ao construir e não meio-construído.
   announceServedVersions(server);
+
+  // O Claude Connectors Directory lê o título de exibição em
+  // `annotations.title` (política 5E), não no `title` da tool: a peça comum
+  // repete um no outro, antes de qualquer registro (search/fetch inclusive).
+  espelharTituloNasAnotacoes(server);
 
   registerCatalogTools(server, env, record);
   registerMetadataTools(server, env, record);

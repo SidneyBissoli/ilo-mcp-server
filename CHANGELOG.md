@@ -26,6 +26,12 @@ do npm. Lacunas registradas:
 
 ## [Unreleased]
 
+## [2.2.0] — 2026-12-17
+
+### Added
+
+- **`annotations.title` nas seis tools**, igual ao `title` de cada uma (`search`/`fetch` inclusive). O Claude Connectors Directory lê o título de exibição ali (política do diretório, item 5E). Vem da peça comum (`@sbissoli/mcp-surface/anotacoes`, 0.8.0), não de cópia local; `tests/anotacoes.test.ts` prova pelo `tools/list` com forma de cliente. `@sbissoli/mcp-surface` passa de `devDependencies` a `dependencies`, porque o stdio (`dist/cli.js`) importa o caminho em runtime.
+
 ### Changed
 
 - **`PRIVACY.md` completa**: passa a dizer o que a telemetria por chamada grava (tool, desfecho e classe do erro, nomes dos parâmetros, país e organização da rede, idas à OIT), sem IP nem conteúdo de consulta. O que se grava não mudou.
