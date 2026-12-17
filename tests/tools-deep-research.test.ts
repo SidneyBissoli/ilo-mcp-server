@@ -234,7 +234,8 @@ describe("search/fetch pelo servidor real", () => {
         expect(t, name).toBeDefined();
         expect(t.title).toMatch(/Deep Research/);
         expect(t.title).not.toMatch(/Busca|Documento/);
-        expect(t.annotations).toEqual({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true });
+        // `title` repete o da tool: o Claude Connectors Directory lê o título em annotations.title.
+        expect(t.annotations).toEqual({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true, title: t.title });
         const props = (t.outputSchema as { properties: Record<string, unknown> }).properties;
         expect(Object.keys(props)).toEqual(expect.arrayContaining(["provenance", "attribution"]));
       }
