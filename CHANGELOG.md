@@ -26,6 +26,10 @@ do npm. Lacunas registradas:
 
 ## [Unreleased]
 
+### Fixed
+
+- **O catálogo passa a se renovar na segunda-feira, como documentado** (`0 6 * * MON`): na Cloudflare o dia `1` é domingo, e a renovação saía um dia antes. Nenhum dado servido estava errado. Guarda em `tests/cron-dia.test.ts`.
+
 ## [2.2.0] — 2026-12-17
 
 ### Added
